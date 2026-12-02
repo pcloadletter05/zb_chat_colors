@@ -7,1096 +7,663 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-    <!-- Tippy.js for tooltips -->
-    <script src="https://unpkg.com/@popperjs/core@2"></script>
-    <script src="https://unpkg.com/tippy.js@6"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
-        * {
-            box-sizing: border-box;
+        /* ===== Tokens ===== */
+        :root {
+            --bg: #121211;
+            --panel: #1A1918;
+            --raise: #201F1D;
+            --seg: #1D1C1A;
+            --seg-on: #2C2A27;
+            --line: rgba(255, 255, 255, 0.06);
+            --line2: rgba(255, 255, 255, 0.12);
+            --text: #E8E6E1;
+            --text2: #C9C5BC;
+            --mute: #A8A49B;
+            --dim: #8F8B83;
+            --ok: #8FD6A3;
+            --warn: #F0B24A;
+            --bad: #FF8A80;
+            --stage: #2A2A26;
+            --focus: #9DB4FF;
+            --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            --sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
         body {
-            margin: 0;
-            overflow: hidden;
-            height: 100vh;
-            font-family: 'Inter', sans-serif;
-            background: #0F172A;
-            color: #F8FAFC;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            font-size: 13px;
+            line-height: 1.4;
         }
+        button, input, textarea { font: inherit; }
+        button { cursor: pointer; }
+        code { font-family: var(--mono); }
+        :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+        [hidden] { display: none !important; }
 
-        /* ===== Toolbar ===== */
-        .toolbar {
-            height: 52px;
-            background: #0F172A;
-            border-bottom: 1px solid #1E293B;
-            display: flex;
-            align-items: center;
-            padding: 0 20px;
-            z-index: 100;
+        /* ===== Buttons ===== */
+        .ghost {
+            padding: 6px 10px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text2);
         }
-        .toolbar-title {
-            font-size: 1.05em;
-            font-weight: 700;
-            color: #F8FAFC;
-            white-space: nowrap;
+        .ghost:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+        .action-btn, .btn-cancel, .btn-browse {
+            padding: 8px 14px;
+            border: 1px solid var(--line2);
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text);
+            font-weight: 500;
         }
-        .toolbar-actions {
-            margin-left: auto;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-        .toolbar-sep {
-            color: #475569;
-            user-select: none;
-            font-size: 0.85em;
-        }
-
-        /* ===== Two-Panel Layout ===== */
-        .toolbar { flex-shrink: 0; }
-        .preview-banner { flex-shrink: 0; }
-        .app-layout {
-            display: flex;
-            flex: 1;
-            min-height: 0;
-        }
-        .panel-left {
-            width: 420px;
-            flex-shrink: 0;
-            overflow-y: auto;
-            padding: 16px;
-        }
-        .panel-right {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            padding: 16px;
-            overflow: hidden;
-        }
-
-        /* ===== Custom Scrollbar ===== */
-        .panel-left::-webkit-scrollbar { width: 6px; }
-        .panel-left::-webkit-scrollbar-track { background: transparent; }
-        .panel-left::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
-        .panel-left::-webkit-scrollbar-thumb:hover { background: #64748B; }
-
-        /* ===== Collapsible Sections ===== */
-        .settings-section {
-            background: #1E293B;
-            border-radius: 8px;
-            margin-bottom: 12px;
-        }
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 14px;
-            cursor: pointer;
-            user-select: none;
-            font-weight: 700;
-            font-size: 0.92em;
-            color: #F8FAFC;
-        }
-        .section-header:hover {
-            background: rgba(255,255,255,0.03);
-            border-radius: 8px 8px 0 0;
-        }
-        .section-chevron {
-            width: 16px;
-            height: 16px;
-            fill: #94A3B8;
-            transition: transform 0.3s;
-            flex-shrink: 0;
-        }
-        .section-chevron.collapsed {
-            transform: rotate(-90deg);
-        }
-        .section-content {
-            overflow: hidden;
-            transition: max-height 0.3s ease;
-            max-height: 2000px;
-            padding: 0 14px 12px 14px;
-        }
-        .section-content.collapsed {
-            max-height: 0;
-            padding-top: 0;
-            padding-bottom: 0;
-        }
-
-        /* ===== Color Group Sub-headers ===== */
-        .color-group {
-            margin-bottom: 10px;
-        }
-        .color-group h3 {
-            margin: 8px 0 6px 0;
-            font-size: 0.78em;
-            color: #94A3B8;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
+        .action-btn:hover, .btn-cancel:hover, .btn-browse:hover { background: rgba(255, 255, 255, 0.06); }
+        .action-btn.cta-btn, .btn-apply {
+            padding: 8px 16px;
+            border: 0;
+            border-radius: 7px;
+            background: var(--text);
+            color: var(--bg);
             font-weight: 600;
         }
-        .color-group h3:first-child {
-            margin-top: 0;
-        }
-
-        /* ===== Color Row ===== */
-        .color-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 6px;
-        }
-        .color-row label {
-            width: 95px;
-            font-size: 0.82em;
-            color: #CBD5E1;
-            flex-shrink: 0;
-        }
-        .color-row input[type="color"] {
-            width: 36px;
-            height: 28px;
-            border: 2px solid #475569;
-            border-radius: 6px;
-            cursor: pointer;
-            padding: 0;
-            appearance: none;
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            background: none;
-        }
-        .color-row input[type="color"]:hover {
-            border-color: #64748B;
-        }
-        .color-row input[type="color"]::-webkit-color-swatch-wrapper {
-            padding: 2px;
-        }
-        .color-row input[type="color"]::-webkit-color-swatch {
-            border: none;
-            border-radius: 3px;
-        }
-        .color-row input[type="color"]::-moz-color-swatch {
-            border: none;
-            border-radius: 3px;
-        }
-        .color-row input[type="text"] {
-            width: 72px;
-            padding: 4px 6px;
-            border: 1px solid #475569;
-            border-radius: 4px;
-            background: #0F172A;
-            color: #F8FAFC;
-            font-family: monospace;
-            font-size: 0.82em;
-        }
-        .color-row .copy-btn {
-            padding: 4px 10px;
-            background: #334155;
-            border: 1px solid #475569;
-            border-radius: 4px;
-            color: #CBD5E1;
-            cursor: pointer;
-            font-size: 0.75em;
-            transition: all 0.2s;
-        }
-        .color-row .copy-btn:hover {
-            background: #475569;
-            color: #F8FAFC;
-        }
-
-        /* ===== Advanced Section in Left Panel ===== */
-        .advanced-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
-        }
-        .advanced-group {
-            background: #0F172A;
-            border-radius: 6px;
-            padding: 10px;
-        }
-        .advanced-group h4 {
-            margin: 0 0 8px 0;
-            color: #94A3B8;
-            font-size: 0.78em;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-        }
-        .advanced-row {
-            display: flex;
-            align-items: center;
-            margin-bottom: 5px;
-            gap: 8px;
-        }
-        .advanced-row label {
-            width: 90px;
-            font-size: 0.82em;
-            color: #CBD5E1;
-        }
-        .advanced-row input[type="color"] {
-            width: 32px;
-            height: 24px;
-            border: 2px solid #475569;
-            border-radius: 4px;
-            cursor: pointer;
-            padding: 0;
-            appearance: none;
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            background: none;
-        }
-        .advanced-row input[type="color"]::-moz-color-swatch {
-            border: none;
-            border-radius: 3px;
-        }
-        .advanced-row input[type="color"]::-webkit-color-swatch-wrapper {
-            padding: 1px;
-        }
-        .advanced-row input[type="color"]::-webkit-color-swatch {
-            border: none;
-            border-radius: 3px;
-        }
-        .advanced-row input[type="text"] {
-            width: 70px;
-            padding: 3px 6px;
-            border: 1px solid #475569;
-            border-radius: 4px;
-            background: #0F172A;
-            color: #F8FAFC;
-            font-family: monospace;
-            font-size: 0.8em;
-        }
-        .advanced-row .copy-btn {
-            padding: 3px 8px;
-            font-size: 0.75em;
-            background: #334155;
-            border: 1px solid #475569;
-            border-radius: 4px;
-            color: #CBD5E1;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .advanced-row .copy-btn:hover {
-            background: #475569;
-            color: #F8FAFC;
-        }
-        .advanced-note {
-            font-size: 0.78em;
-            color: #94A3B8;
-            margin-bottom: 10px;
-        }
-
-        /* ===== Right Panel: Preview Settings ===== */
-        .preview-settings {
-            background: #1E293B;
-            border-radius: 8px;
-            padding: 14px;
-            margin-bottom: 12px;
-            flex-shrink: 0;
-        }
-        .preview-settings h2 {
-            margin: 0 0 10px 0;
-            font-size: 0.92em;
-            padding: 0;
-            border: none;
-            color: #F8FAFC;
-        }
-        .setting-row {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            margin-bottom: 8px;
-            flex-wrap: wrap;
-        }
-        .setting-row:last-child {
-            margin-bottom: 0;
-        }
-        .setting-row label {
-            font-size: 0.82em;
-            color: #CBD5E1;
-            min-width: 70px;
-        }
-        .setting-row input[type="color"] {
-            width: 36px;
-            height: 28px;
-            border: 2px solid #475569;
-            border-radius: 6px;
-            cursor: pointer;
-            padding: 0;
-            appearance: none;
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            background: none;
-        }
-        .setting-row input[type="color"]::-moz-color-swatch {
-            border: none;
-            border-radius: 3px;
-        }
-        .setting-row input[type="color"]::-webkit-color-swatch-wrapper {
-            padding: 2px;
-        }
-        .setting-row input[type="color"]::-webkit-color-swatch {
-            border: none;
-            border-radius: 3px;
-        }
-        .setting-row input[type="range"] {
-            width: 100px;
-        }
-        .opacity-value {
-            font-family: monospace;
-            color: #94A3B8;
-            min-width: 40px;
-            font-size: 0.82em;
-        }
-
-        /* ===== Chat Window ===== */
-        .chat-window {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-            border-radius: 8px;
-            overflow: hidden;
-        }
-        .chat-titlebar {
-            padding: 8px 14px;
-            font-size: 13px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            flex-shrink: 0;
-        }
-        .chat-titlebar .hex-display {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .chat-titlebar .hex-display span {
-            color: #94A3B8;
-        }
-        .chat-preview {
-            flex: 1;
-            overflow-y: auto;
-            padding: 15px;
-            font-family: 'Corbel', sans-serif;
-            font-weight: bold;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-        .chat-preview.hidden-mode {
-            display: none;
-        }
-        .chat-message {
-            margin-bottom: 4px;
-            word-wrap: break-word;
-        }
-        .chat-name {
-            font-weight: bold;
-        }
-        .timestamp {
-            color: #888;
-            font-size: 0.85em;
-        }
-        .bold { font-weight: bold; }
-
-        /* ===== Hex Displays ===== */
-        .bg-hex-display {
-            padding: 8px 0;
-            font-size: 13px;
-            display: flex;
-            justify-content: flex-start;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-        .bg-hex-display span {
-            color: #94A3B8;
-        }
-        .hex-display code {
-            background: rgba(0,0,0,0.3);
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-size: 0.85em;
-        }
-        /* Not scoped to .hex-display: the Copy button under the chat window
-           lives in .bg-hex-display and needs the same look. */
+        .action-btn.cta-btn:hover, .btn-apply:hover { background: #FFFFFF; }
         .copy-btn-small {
-            padding: 2px 8px;
-            background: rgba(255,255,255,0.1);
-            border: 1px solid #475569;
-            border-radius: 3px;
-            color: #CBD5E1;
-            cursor: pointer;
-            font-size: 0.75em;
-        }
-        .copy-btn-small:hover {
-            background: rgba(255,255,255,0.2);
-            color: #F8FAFC;
+            padding: 4px 8px;
+            border: 0;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            font-size: 12px;
         }
 
-        /* ===== Preview Mode Tabs (in the chat title bar) ===== */
-        .mode-tabs {
+        /* ===== Top bar ===== */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--line);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1 1 200px;
+            font-weight: 600;
+            font-size: 14px;
+            letter-spacing: -0.01em;
+        }
+        .mode {
             display: flex;
             gap: 2px;
             padding: 3px;
-            background: rgba(0, 0, 0, 0.35);
+            background: var(--seg);
             border-radius: 8px;
         }
-        .mode-tab {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border: none;
+        .mode button {
+            padding: 5px 18px;
+            border: 0;
             border-radius: 6px;
             background: transparent;
-            color: #CBD5E1;
-            font-family: 'Inter', sans-serif;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s, color 0.2s;
+            color: var(--mute);
+            font-weight: 500;
         }
-        .mode-tab:hover {
-            color: #F8FAFC;
-            background: rgba(255, 255, 255, 0.08);
-        }
-        .mode-tab[aria-selected="true"] {
-            background: #22C55E;
-            color: #052E16;
-        }
-        .mode-tab:focus-visible {
-            outline: 2px solid #86EFAC;
-            outline-offset: 1px;
-        }
-        .mode-tab svg { flex-shrink: 0; }
-        /* First visit only: a few soft pulses on "Try your own" */
-        .mode-tab.pulse { animation: tabPulse 2s ease-out 4; }
-        @keyframes tabPulse {
-            0%   { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-            70%  { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-        }
-
-        /* Prompt line at the end of the examples. Sticky, so it stays in view
-           at the bottom of the chat window even before you scroll down. */
-        .try-own-prompt {
-            position: sticky;
-            bottom: 0;
-            margin-top: 10px;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 12px;
-            min-height: 44px;
-            border: 1px dashed #22C55E;
-            border-radius: 6px;
-            background: #072A16;
-            box-shadow: 0 -8px 16px rgba(0, 0, 0, 0.45);
-            color: #86EFAC;
-            font-family: 'Corbel', sans-serif;
-            font-weight: bold;
-            font-size: 14px;
-            text-align: left;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-        .try-own-prompt:hover { background: #0B3A1F; }
-        .try-own-prompt:focus-visible { outline: 2px solid #86EFAC; outline-offset: 2px; }
-        .try-own-prompt u { text-underline-offset: 3px; }
-
-        @media (prefers-reduced-motion: reduce) {
-            .mode-tab.pulse { animation: none; }
-        }
-
-        /* ===== Expanded notepad (fills most of the page) ===== */
-        .notepad-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(2, 6, 23, 0.72);
-            z-index: 950;
-        }
-        body.notepad-expanded .notepad-backdrop { display: block; }
-        body.notepad-expanded .chat-window {
-            position: fixed;
-            top: 4vh;
-            left: 4vw;
-            right: 4vw;
-            bottom: calc(4vh + 52px);
-            z-index: 960;
-            /* Solid backing so the page doesn't show through a see-through chat background */
-            background: #0F172A;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-        }
-        body.notepad-expanded .test-mode-actions {
-            position: fixed;
-            left: 4vw;
-            right: 4vw;
-            bottom: 4vh;
-            z-index: 960;
-        }
-        body.notepad-expanded .test-mode-editor { font-size: 16px; }
-        .test-expand-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        /* ===== Test Mode Container ===== */
-        .test-mode-container {
-            display: none;
+        .mode button[aria-selected="true"] { background: var(--seg-on); color: #F2F0EB; }
+        .mode button.pulse { animation: mode-pulse 2.4s ease-in-out 3; }
+        @keyframes mode-pulse { 50% { box-shadow: 0 0 0 3px rgba(157, 180, 255, 0.35); } }
+        @media (prefers-reduced-motion: reduce) { .mode button.pulse { animation: none; } }
+        .top-actions {
             position: relative;
-        }
-        .test-mode-container.active {
             display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            flex: 1 1 200px;
+        }
+        body[data-mode="write"] .setup-only { display: none; }
+        .icon-btn { display: flex; padding: 6px 8px; }
+
+        /* Dropdowns and small popovers */
+        .pop {
+            position: absolute;
+            z-index: 1500;
+            display: none;
             flex-direction: column;
-            flex: 1;
-            min-height: 0;
+            border: 1px solid var(--line2);
+            border-radius: 10px;
+            background: var(--raise);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
         }
-        .test-mode-wrap {
-            position: relative;
-            overflow: hidden;
-            flex: 1;
-            min-height: 0;
-        }
-        .test-mode-editor {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            padding: 15px;
-            margin: 0;
-            border: none;
-            font-family: 'Corbel', sans-serif;
-            font-weight: bold;
-            font-size: 14px;
-            line-height: 1.6;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-            overflow-wrap: break-word;
-            letter-spacing: normal;
-            tab-size: 4;
-            overflow-y: auto;
-            overflow-x: hidden;
-            color: #fff;
-            caret-color: #fff;
-            outline: none;
-            cursor: text;
-        }
-        /* Placeholder: shown while the editor has no text. Absolutely positioned
-           so it never takes part in the editor's own text layout. */
-        .test-mode-editor.is-empty::before {
-            content: attr(data-placeholder);
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            right: 15px;
-            color: #808080;
-            font-style: italic;
-            pointer-events: none;
-        }
-        .test-mode-wrap:focus-within {
-            box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.4);
-        }
-
-        .test-mode-actions {
-            display: flex;
-            gap: 8px;
-            padding: 6px 0;
-            flex-shrink: 0;
-        }
-        .test-mode-actions .action-btn {
-            font-size: 0.78em;
-            padding: 5px 12px;
-        }
-        .test-copy-btn {
-            background: #4C1D95 !important;
-            border-color: #7C3AED !important;
-            color: #C4B5FD !important;
-        }
-        .test-copy-btn:hover {
-            background: #5B21B6 !important;
-            color: #DDD6FE !important;
-        }
-        .test-clear-btn {
-            background: #78350F !important;
-            border-color: #B45309 !important;
-            color: #FCD34D !important;
-        }
-        .test-clear-btn:hover {
-            background: #92400E !important;
-            color: #FDE68A !important;
-        }
-        .test-mode-hint {
-            font-size: 0.72em;
-            color: #94A3B8;
-            margin-left: auto;
-            align-self: center;
-        }
-
-        /* ===== Buttons ===== */
-        .action-btn {
-            padding: 6px 14px;
-            background: #334155;
-            border: 1px solid #475569;
-            border-radius: 6px;
-            color: #CBD5E1;
-            cursor: pointer;
-            font-size: 0.82em;
-            font-family: 'Inter', sans-serif;
-            transition: background 0.2s, border-color 0.2s;
-        }
-        .action-btn:hover {
-            background: #475569;
-            border-color: #64748B;
-            color: #F8FAFC;
-        }
-        .cta-btn {
-            background: #166534;
-            border-color: #22C55E;
-            color: #86EFAC;
-        }
-        .cta-btn:hover {
-            background: #15803D;
-            color: #fff;
-        }
-        .share-btn {
-            background: #4C1D95;
-            border-color: #7C3AED;
-            color: #C4B5FD;
-        }
-        .share-btn:hover {
-            background: #5B21B6;
-            color: #DDD6FE;
-        }
-        .view-commands-btn {
-            width: 100%;
-            margin-top: 6px;
-            flex-shrink: 0;
-        }
-
-        /* ===== Toast ===== */
-        /* The toast is always in the page, just transparent. While hidden it must
-           not catch clicks (it used to swallow clicks on the right end of the
-           "View All Commands" button), and it sits above that button, not on it. */
-        .copied-toast {
-            position: fixed;
-            bottom: 60px;
-            right: 20px;
-            background: #22C55E;
-            color: #0F172A;
-            padding: 10px 20px;
-            border-radius: 6px;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s;
-            z-index: 5000;
-            font-weight: 600;
-            font-size: 0.88em;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .copied-toast.show {
-            opacity: 1;
-            pointer-events: auto;
-        }
-        .copied-toast.error {
-            background: #B91C1C;
-            color: #FFFFFF;
-        }
-        .toast-action {
-            background: #0F172A;
-            color: #F8FAFC;
-            border: none;
-            border-radius: 4px;
-            padding: 4px 10px;
-            font: inherit;
-            font-size: 0.95em;
-            cursor: pointer;
-        }
-        .toast-action:hover {
-            background: #1E293B;
-        }
-
-        /* ===== Keyboard focus ===== */
-        .section-header:focus-visible {
-            outline: 2px solid #22C55E;
-            outline-offset: -2px;
-            border-radius: 8px;
-        }
-
-        /* ===== Modal Styles ===== */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 2000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
-        }
-        .modal.show {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .modal-content {
-            background: #1E293B;
-            border: 1px solid #475569;
-            border-radius: 12px;
-            width: 90%;
-            max-width: 500px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-        }
-        .modal-header {
+        .pop.open { display: flex; }
+        .menu { top: calc(100% + 6px); right: 0; min-width: 210px; padding: 6px; }
+        .menu button, .menu a {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            padding: 14px 18px;
-            border-bottom: 1px solid #475569;
-        }
-        .modal-header h2 {
-            margin: 0;
-            padding: 0;
-            border: none;
-            font-size: 1.1em;
-            color: #F8FAFC;
-        }
-        .modal-close {
-            background: none;
-            border: none;
-            color: #94A3B8;
-            font-size: 1.5em;
-            cursor: pointer;
-            padding: 0;
-            line-height: 1;
-        }
-        .modal-close:hover {
-            color: #F8FAFC;
-        }
-        .modal-body {
-            padding: 18px;
-        }
-        .modal-body p {
-            margin: 0 0 12px 0;
-            color: #94A3B8;
-            font-size: 0.88em;
-        }
-        .modal-body textarea {
-            width: 100%;
-            height: 150px;
-            padding: 12px;
-            border: 1px solid #475569;
+            gap: 16px;
+            padding: 8px 10px;
+            border: 0;
             border-radius: 6px;
-            background: #0F172A;
-            color: #F8FAFC;
-            font-family: monospace;
-            font-size: 0.85em;
-            resize: vertical;
-        }
-        .modal-body textarea:focus {
-            outline: none;
-            border-color: #64748B;
-        }
-        .modal-error {
-            color: #EF4444;
-            margin-top: 10px;
-            font-size: 0.88em;
-            display: none;
-        }
-        .modal-error.show {
-            display: block;
-        }
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            padding: 14px 18px;
-            border-top: 1px solid #475569;
-        }
-
-        /* ===== Command Output (in modal) ===== */
-        .command-output {
-            background: #0F172A;
-            padding: 14px;
-            border-radius: 6px;
-            font-family: monospace;
-            font-size: 0.85em;
-            white-space: pre-wrap;
-            word-break: break-all;
-            max-height: 300px;
-            overflow-y: auto;
-            border: 1px solid #475569;
-            color: #CBD5E1;
-        }
-        .include-advanced {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-top: 12px;
-            font-size: 0.85em;
-            color: #94A3B8;
-        }
-        .include-advanced input {
-            width: 16px;
-            height: 16px;
-            accent-color: #22C55E;
-        }
-
-        /* ===== Changelog Styles ===== */
-        .changelog-entry {
-            margin-bottom: 18px;
-        }
-        .changelog-entry:last-child {
-            margin-bottom: 0;
-        }
-        .changelog-version {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 6px;
-        }
-        .changelog-version h3 {
-            margin: 0;
-            font-size: 1em;
-            color: #F8FAFC;
-        }
-        .changelog-date {
-            font-size: 0.8em;
-            color: #94A3B8;
-        }
-        .changelog-entry ul {
-            margin: 0;
-            padding-left: 20px;
-            color: #94A3B8;
-            font-size: 0.88em;
-            line-height: 1.6;
-        }
-        .changelog-entry li {
-            margin-bottom: 3px;
-        }
-
-        /* ===== Theme Library Modal ===== */
-        .theme-modal .modal-content {
-            max-width: 700px;
-        }
-        .theme-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 12px;
-            margin-top: 12px;
-        }
-        .theme-card {
-            background: #0F172A;
-            border-radius: 8px;
-            padding: 14px;
-            cursor: pointer;
-            border: 2px solid transparent;
-            transition: border-color 0.2s, transform 0.2s;
-        }
-        .theme-card:hover {
-            border-color: #475569;
-            transform: translateY(-2px);
-        }
-        .theme-card.selected {
-            border-color: #22C55E;
-        }
-        .theme-card-name {
-            font-weight: bold;
-            margin-bottom: 10px;
-            color: #F8FAFC;
-            font-size: 0.92em;
-        }
-        .theme-card-swatches {
-            display: flex;
-            gap: 4px;
-            flex-wrap: wrap;
-        }
-        .theme-swatch {
-            width: 24px;
-            height: 24px;
-            border-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        .theme-card-description {
-            font-size: 0.78em;
-            color: #94A3B8;
-            margin-top: 10px;
-        }
-
-        /* ===== Preview Banner ===== */
-        .preview-banner {
-            display: none;
-            background: linear-gradient(135deg, #166534 0%, #4C1D95 100%);
-            color: white;
-            padding: 10px 20px;
-            z-index: 99;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-            flex-shrink: 0;
-        }
-        .preview-banner.visible {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-        .preview-banner-text {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.88em;
-        }
-        .preview-banner-name {
-            font-weight: bold;
-        }
-        .preview-banner-note {
-            opacity: 0.85;
-        }
-        .preview-banner-actions {
-            display: flex;
-            gap: 8px;
-        }
-        .preview-banner .btn-apply {
-            background: #22C55E;
-            border: none;
-            padding: 6px 14px;
-            border-radius: 6px;
-            color: #0F172A;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 0.85em;
-        }
-        .preview-banner .btn-apply:hover {
-            background: #16A34A;
-        }
-        .preview-banner .btn-cancel {
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            padding: 6px 14px;
-            border-radius: 6px;
-            color: white;
-            cursor: pointer;
-            font-size: 0.85em;
-        }
-        .preview-banner .btn-cancel:hover {
-            background: rgba(255, 255, 255, 0.25);
-        }
-        .preview-banner .btn-browse {
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            padding: 6px 14px;
-            border-radius: 6px;
-            color: white;
-            cursor: pointer;
-            font-size: 0.85em;
-        }
-        .preview-banner .btn-browse:hover {
-            background: rgba(255, 255, 255, 0.25);
-        }
-
-        /* ===== Tippy.js custom theme ===== */
-        .tippy-box[data-theme~='custom'] {
-            background-color: #1E293B;
-            color: #F8FAFC;
-            font-size: 0.82em;
-            border: 1px solid #475569;
-            border-radius: 6px;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-        }
-        .tippy-box[data-theme~='custom'] .tippy-arrow {
-            color: #1E293B;
-        }
-        .tippy-box[data-theme~='custom'] .tippy-content {
-            padding: 8px 12px;
-        }
-
-        /* Changelog link in toolbar */
-        .toolbar-changelog {
-            color: #94A3B8;
-            font-size: 0.82em;
+            background: transparent;
+            color: var(--text);
+            text-align: left;
             text-decoration: none;
         }
-        .toolbar-changelog:hover {
-            color: #CBD5E1;
-            text-decoration: underline;
-        }
+        .menu button:hover, .menu a:hover { background: rgba(255, 255, 255, 0.06); }
+        .menu .menu-note { color: var(--dim); }
 
-        /* ===== "Built with AI" note (toolbar, right of Changelog) ===== */
-        .ai-mark {
-            position: relative;
-            z-index: 1500; /* above the panels, below modals (2000) */
-        }
+        /* "Built with AI" note */
+        .ai-mark { position: relative; }
         .ai-mark-btn {
             display: flex;
             align-items: center;
-            gap: 4px;
-            padding: 0;
-            background: none;
+            gap: 6px;
+            padding: 6px 10px;
             border: 0;
-            color: #94A3B8;
-            font: inherit;
-            font-size: 0.82em;
-            cursor: pointer;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--mute);
         }
-        .ai-mark-btn:hover,
-        .ai-mark.open .ai-mark-btn {
-            color: #CBD5E1;
-            text-decoration: underline;
-        }
-        .ai-mark svg { width: 12px; height: 12px; flex: none; }
+        .ai-mark-btn:hover { color: var(--text); }
+        .ai-mark-btn svg, .ai-mark-card h3 svg { width: 13px; height: 13px; flex: none; }
         .ai-mark-card {
-            display: none;
             position: absolute;
+            top: calc(100% + 6px);
             right: 0;
-            top: calc(100% + 10px);
-            width: 300px;
+            z-index: 1500;
+            display: none;
+            width: 290px;
             padding: 14px 16px;
+            border: 1px solid var(--line2);
             border-radius: 10px;
-            background: #1E293B;
-            border: 1px solid #334155;
-            color: #CBD5E1;
-            font-size: 13px;
-            line-height: 1.5;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+            background: var(--raise);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
         }
         .ai-mark.open .ai-mark-card { display: block; }
-        .ai-mark-card h3 {
-            margin: 0 0 6px;
-            font-size: 13.5px;
-            color: #F1F5F9;
+        .ai-mark-card h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+        .ai-mark-card p { margin: 0 0 8px; color: var(--text2); line-height: 1.5; }
+        .ai-mark-card p:last-child { margin-bottom: 0; }
+
+        /* ===== Theme preview banner ===== */
+        .preview-banner {
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 16px;
+            padding: 10px 20px;
+            border-bottom: 1px solid rgba(240, 178, 74, 0.35);
+            background: #23211C;
+        }
+        .preview-banner.visible { display: flex; }
+        .preview-banner-text { display: flex; flex-wrap: wrap; gap: 6px; }
+        .preview-banner-name { font-weight: 600; color: var(--warn); }
+        .preview-banner-note { color: var(--mute); }
+        .preview-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        /* ===== Views ===== */
+        .view { display: none; }
+        body[data-mode="setup"] #viewSetup, body[data-mode="write"] #viewWrite { display: flex; }
+
+        /* ===== Setup ===== */
+        #viewSetup {
+            width: 100%;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 24px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            gap: 28px;
+        }
+        .colors {
+            position: relative;
+            flex: 0 1 520px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr);
+            gap: 2px 4px;
+            align-items: center;
+        }
+        .g-lab { padding-left: 8px; font-size: 12px; color: var(--mute); }
+        .g-head { padding: 0 8px 4px; font-size: 11px; letter-spacing: 0.04em; color: var(--dim); }
+        .g-gap { grid-column: 1 / -1; height: 14px; }
+        .cell { display: flex; align-items: center; height: 32px; min-width: 0; border-radius: 6px; }
+        .cell:hover { background: rgba(255, 255, 255, 0.04); }
+        .cell.open { background: rgba(255, 255, 255, 0.08); }
+        .cell-pick {
+            flex: 1;
+            min-width: 0;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 9px;
+            height: 32px;
+            padding: 0 4px 0 8px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text);
+            text-align: left;
         }
-        .ai-mark-card h3 svg { width: 14px; height: 14px; color: #FBBF24; }
-        .ai-mark-card p { margin: 0 0 8px; }
-        .ai-mark-card p:last-child { margin: 0; color: #94A3B8; }
+        .sw {
+            flex: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+        }
+        .cell.is-unset .sw { background: transparent !important; box-shadow: none; border: 1.5px dashed #6B675F; }
+        .cell.is-unset .cell-label { color: var(--mute); }
+        .cell-label { font: 12.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cell-copy {
+            flex: none;
+            height: 32px;
+            min-width: 70px;
+            padding: 0 8px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--dim);
+            font: 12px var(--mono);
+            text-align: right;
+        }
+        .cell-copy .act, .cell-copy .done { display: none; }
+        .cell:hover .cell-copy:not(:disabled) .hex, .cell-copy:focus-visible:not(:disabled) .hex { display: none; }
+        .cell:hover .cell-copy:not(:disabled) .act, .cell-copy:focus-visible:not(:disabled) .act { display: inline; color: var(--text); }
+        .cell-copy.copied .hex, .cell-copy.copied .act { display: none !important; }
+        .cell-copy.copied .done { display: inline; color: var(--ok); }
+        .cell-copy:disabled { cursor: default; }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 8px;
+            border-top: 1px solid var(--line);
+            color: var(--text2);
+            cursor: pointer;
+        }
+        .section-header > span:first-child { flex: 1; }
+        .section-header .count { color: var(--dim); }
+        .section-chevron { width: 16px; height: 16px; fill: currentColor; transition: transform 0.15s; }
+        .section-chevron.collapsed { transform: rotate(-90deg); }
+        .section-content.collapsed { display: none; }
+        .advanced-note { margin: 0 8px 12px; color: var(--dim); font-size: 12.5px; line-height: 1.5; }
+        .list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .list-actions .cta-btn { flex: 1 1 200px; padding: 9px 16px; }
+        .list-actions .view-commands-btn { padding: 9px 14px; }
+
+        /* Color picker */
+        .picker {
+            position: absolute;
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            width: 268px;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            background: var(--raise);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+        }
+        .picker.open { display: flex; }
+        .pk-head { display: flex; align-items: center; gap: 8px; }
+        .pk-name { font: 500 13px var(--mono); }
+        .pk-cmd { flex: 1; min-width: 0; font: 11.5px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pk-close { display: flex; padding: 4px; border: 0; border-radius: 5px; background: transparent; color: var(--mute); }
+        .pk-close:hover { color: var(--text); }
+        .pk-tip { margin: -4px 0 0; font-size: 12px; line-height: 1.45; color: var(--mute); }
+        .pk-sv { position: relative; height: 96px; border-radius: 6px; touch-action: none; cursor: crosshair; }
+        .pk-sv i {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            margin: -6px 0 0 -6px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+        }
+        .pk-hue {
+            position: relative;
+            height: 10px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+            touch-action: none;
+            cursor: ew-resize;
+        }
+        .pk-hue i {
+            position: absolute;
+            top: -3px;
+            width: 8px;
+            height: 16px;
+            margin-left: -4px;
+            border-radius: 4px;
+            background: #fff;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+        }
+        .pk-hex { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mute); }
+        .pk-hex input {
+            flex: 1;
+            min-width: 0;
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--line2);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font: 12.5px var(--mono);
+        }
+        .pk-hex input.invalid { border-color: var(--warn); }
+        .pk-help { margin-top: -4px; font-size: 11.5px; color: var(--dim); }
+        .pk-help.invalid { color: var(--warn); }
+        .pk-reuse { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); }
+        .pk-reuse button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+        .pk-actions { display: flex; gap: 8px; }
+        .pk-actions .cta-btn { flex: 1; padding: 7px 10px; }
+        .pk-actions .action-btn:not(.cta-btn) { padding: 7px 12px; font-weight: 400; }
+
+        /* Preview */
+        .preview { flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+        .stage { padding: 22px; border-radius: 10px; background: var(--stage); }
+        .chat-window { position: relative; max-width: 600px; margin: 0 auto; }
+        .chat-titlebar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 6px 4px 12px;
+            border-radius: 4px 4px 0 0;
+            color: #D6D6D6;
+            font-size: 12px;
+        }
+        .chat-titlebar .icon-btn { padding: 5px; border: 0; border-radius: 5px; background: transparent; color: inherit; }
+        .chat-titlebar .icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+        .chat-preview {
+            padding: 12px 14px 14px;
+            border-radius: 0 0 4px 4px;
+            font-family: 'Corbel', sans-serif;
+            font-weight: bold;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .chat-message { margin-bottom: 4px; word-wrap: break-word; }
+        .chat-name { font-weight: bold; }
+        .timestamp { color: #888; font-size: 0.85em; }
+        .bold { font-weight: bold; }
+        .preview-note { padding: 0 4px; color: var(--dim); }
+        .chat-settings { top: 34px; right: 0; z-index: 40; width: 310px; gap: 10px; padding: 12px; }
+        .setting-row { display: flex; align-items: center; gap: 8px; }
+        .setting-row label { flex: 0 0 76px; font-size: 12px; color: var(--mute); }
+        .setting-row input[type="color"] { flex: none; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line2); border-radius: 6px; background: none; }
+        .setting-row input[type="text"] {
+            width: 86px;
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid var(--line2);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font: 12.5px var(--mono);
+        }
+        .setting-row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--text); }
+        .opacity-value { width: 38px; text-align: right; font: 12px var(--mono); color: var(--text2); }
+        .bg-hex-display { font-size: 12px; color: var(--dim); }
+
+        /* ===== Write ===== */
+        #viewWrite {
+            width: 100%;
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 28px 24px;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .write-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+        .write-head h1 { margin: 0; font-size: 15px; font-weight: 600; }
+        .write-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; color: var(--dim); }
+        .write-status .saved { display: flex; align-items: center; gap: 6px; }
+        .write-status .saved.off { color: var(--warn); }
+        .pad-card { display: flex; flex-wrap: wrap; border-radius: 10px; background: var(--panel); overflow: hidden; }
+        .pad { flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; }
+        .pad-scroll {
+            position: relative;
+            flex: 1;
+            min-height: 420px;
+            max-height: max(420px, calc(100vh - 290px));
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .test-mode-editor {
+            position: relative;
+            flex: 1 0 auto;
+            min-height: 420px;
+            padding: 22px 76px 22px 26px;
+            outline: none;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font: 500 16px/1.6 var(--sans);
+            caret-color: var(--text);
+        }
+        .test-mode-editor.is-empty::before {
+            content: attr(data-placeholder);
+            position: absolute;
+            top: 22px;
+            left: 26px;
+            right: 76px;
+            color: #8A8680;
+            font-weight: 400;
+            pointer-events: none;
+        }
+        .line-gutter { position: absolute; top: 0; right: 0; width: 64px; height: 0; pointer-events: none; }
+        .line-gutter span { position: absolute; right: 14px; font: 11.5px/1 var(--mono); color: #7C786F; }
+        .line-gutter span.over { color: var(--bad); }
+        ::highlight(zbc-x-unknown) { color: #F0B24A; text-decoration: underline dashed #F0B24A; }
+        ::highlight(zbc-x-over) { background-color: rgba(255, 138, 128, 0.22); }
+        .issues {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px 14px 10px 26px;
+            border-top: 1px solid var(--line);
+            background: rgba(240, 178, 74, 0.06);
+        }
+        .issues.show { display: flex; }
+        .issue { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--warn); font-size: 12.5px; }
+        .issue button {
+            padding: 2px 9px;
+            border: 1px solid rgba(240, 178, 74, 0.5);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--warn);
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .pad-foot {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 14px;
+            padding: 12px 14px 12px 26px;
+            border-top: 1px solid var(--line);
+        }
+        .pad-stats { flex: 1 1 180px; color: var(--dim); }
+        .pad-stats .over { color: var(--bad); }
+        .limit { display: flex; align-items: center; gap: 8px; color: var(--dim); }
+        .limit input {
+            width: 64px;
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--line2);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font: 12.5px var(--mono);
+        }
+        .pad-foot .action-btn { padding: 7px 14px; }
+        .key {
+            flex: 1 1 180px;
+            max-width: 220px;
+            padding: 12px 10px 14px;
+            border-left: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+        }
+        .key-note { padding: 4px 8px 0; font-size: 11.5px; color: var(--dim); }
+        .key-head { padding: 12px 8px 4px; font-size: 11px; letter-spacing: 0.04em; color: var(--dim); }
+        .key button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 24px;
+            padding: 0 8px;
+            border: 0;
+            border-radius: 5px;
+            background: transparent;
+            text-align: left;
+            font: 12.5px var(--mono);
+        }
+        .key button:hover { background: rgba(255, 255, 255, 0.06); }
+        .key button i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+
+        /* ===== Modals ===== */
+        .modal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.6);
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            width: 100%;
+            max-width: 520px;
+            max-height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--line2);
+            border-radius: 12px;
+            background: var(--panel);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        }
+        .theme-modal .modal-content { max-width: 760px; }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+        .modal-header h2 { margin: 0; font-size: 15px; font-weight: 600; }
+        .modal-close { padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); font-size: 22px; line-height: 1.2; }
+        .modal-close:hover { color: var(--text); }
+        .modal-body { padding: 16px 18px; overflow-y: auto; color: var(--text2); }
+        .modal-body p { margin: 0 0 12px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
+        #importData {
+            width: 100%;
+            min-height: 190px;
+            padding: 10px;
+            border: 1px solid var(--line2);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text);
+            font: 12.5px/1.5 var(--mono);
+            resize: vertical;
+        }
+        .modal-error { display: none; margin-top: 10px; color: var(--bad); }
+        .modal-error.show { display: block; }
+        .command-output {
+            max-height: 340px;
+            overflow: auto;
+            padding: 12px;
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text);
+            white-space: pre;
+            font: 12.5px/1.6 var(--mono);
+        }
+        .include-advanced { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+        .include-advanced input { accent-color: var(--text); }
+        .changelog-entry { margin-bottom: 18px; }
+        .changelog-version { display: flex; align-items: baseline; gap: 10px; }
+        .changelog-version h3 { margin: 0; font-size: 14px; color: var(--text); }
+        .changelog-date { color: var(--dim); font: 12px var(--mono); }
+        .changelog-entry ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.55; }
+        .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+        .theme-card {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            border: 1px solid var(--line2);
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text);
+            text-align: left;
+        }
+        .theme-card:hover { background: rgba(255, 255, 255, 0.04); }
+        .theme-card.selected { border-color: var(--text); }
+        .theme-card-name { font-weight: 600; }
+        .theme-card-swatches { display: flex; gap: 4px; }
+        .theme-swatch { width: 22px; height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+        .theme-card-description { color: var(--mute); font-size: 12.5px; }
+
+        /* ===== Toast ===== */
+        .copied-toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: min(560px, calc(100vw - 32px));
+            padding: 10px 14px;
+            border: 1px solid var(--line2);
+            border-radius: 9px;
+            background: #26241F;
+            color: var(--text);
+            opacity: 0;
+            transform: translate(-50%, 12px);
+            pointer-events: none;
+            transition: opacity 0.15s, transform 0.15s;
+        }
+        .copied-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+        .copied-toast.error { border-color: rgba(255, 138, 128, 0.5); color: var(--bad); }
+        .toast-action { padding: 3px 10px; border: 1px solid var(--line2); border-radius: 6px; background: transparent; color: var(--text); font-weight: 600; }
+
+        @media (max-width: 640px) {
+            #viewSetup, #viewWrite { padding: 16px 12px; }
+            .key { max-width: none; border-left: 0; border-top: 1px solid var(--line); }
+        }
     </style>
 </head>
-<body>
-    <!-- Toolbar -->
-    <div class="toolbar">
-        <span class="toolbar-title">TICS Chat Color Picker</span>
-        <div class="toolbar-actions">
-            <button id="themesBtn" class="action-btn share-btn" data-tippy-content="Browse pre-made color themes">Themes</button>
-            <button id="shareBtn" class="action-btn share-btn" data-tippy-content="Generate a shareable link to your theme">Share</button>
-            <span class="toolbar-sep">|</span>
-            <button id="exportBtn" class="action-btn" data-tippy-content="Copy all settings as JSON to clipboard">Export</button>
-            <button id="importBtn" class="action-btn" data-tippy-content="Load settings from exported JSON">Import</button>
-            <button id="resetBtn" class="action-btn" data-tippy-content="Reset all colors to default values">Reset</button>
-            <span class="toolbar-sep">|</span>
-            <a href="#" id="changelogLink" class="toolbar-changelog" data-tippy-content="View recent updates">Changelog</a>
-            <span class="toolbar-sep">|</span>
+<body data-mode="setup">
+    <!-- Top bar -->
+    <header class="topbar">
+        <div class="brand">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="1" width="7" height="7" rx="2" fill="#B4FFC5"/><rect x="10" y="1" width="7" height="7" rx="2" fill="#FFD699"/><rect x="1" y="10" width="7" height="7" rx="2" fill="#BEBEFF"/><rect x="10" y="10" width="7" height="7" rx="2" fill="#E69696"/></svg>
+            <span>TICS Chat Color Picker</span>
+        </div>
+        <div class="mode" role="tablist" aria-label="Mode">
+            <button type="button" role="tab" id="tabExamples" aria-selected="true" aria-controls="viewSetup" title="Choose your chat colors and copy the commands">Setup</button>
+            <button type="button" role="tab" id="tabTryOwn" aria-selected="false" aria-controls="viewWrite" tabindex="-1" title="Write emotes and see them in your colors">Write</button>
+        </div>
+        <div class="top-actions">
+            <button type="button" id="themesBtn" class="ghost setup-only" title="Browse pre-made color themes">Themes</button>
+            <button type="button" id="shareBtn" class="ghost setup-only" title="Copy a shareable link to your colors">Share</button>
             <div class="ai-mark" id="aiMark">
                 <button type="button" class="ai-mark-btn" id="aiMarkBtn" aria-expanded="false" aria-controls="aiMarkCard"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.2c.4 0 .75.2.95.55l6.3 11.1c.4.7-.1 1.55-.9 1.55H1.65c-.8 0-1.3-.85-.9-1.55l6.3-11.1c.2-.35.55-.55.95-.55Zm-.75 4.3v4.2h1.5V5.5h-1.5Zm.75 5.3a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"/></svg>Built with AI</button>
                 <div class="ai-mark-card" id="aiMarkCard" role="note" aria-label="Built with AI">
@@ -1105,10 +672,17 @@
                     <p>If you’d rather not use tools made with AI, I completely understand and respect that choice.</p>
                 </div>
             </div>
+            <button type="button" id="moreBtn" class="ghost icon-btn" aria-label="More: export, import, reset, changelog" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg></button>
+            <div class="pop menu" id="moreMenu">
+                <button type="button" id="exportBtn" title="Copy all settings as JSON to the clipboard">Export settings</button>
+                <button type="button" id="importBtn" title="Load settings from exported JSON">Import settings</button>
+                <button type="button" id="resetBtn" title="Reset all colors to default values">Reset all colors</button>
+                <a href="#" id="changelogLink" title="View recent updates"><span>Changelog</span><span class="menu-note" id="versionNote"></span></a>
+            </div>
         </div>
-    </div>
+    </header>
 
-    <!-- Preview Banner (below toolbar) -->
+    <!-- Theme preview banner -->
     <div class="preview-banner" id="previewBanner">
         <div class="preview-banner-text">
             <span>Previewing:</span>
@@ -1193,287 +767,147 @@
         </div>
     </div>
 
-    <!-- Two-Panel Layout -->
-    <div class="app-layout">
-        <!-- Left Panel: Color Settings -->
-        <div class="panel-left">
+    <!-- The 20 channel colors live in these inputs; the cells and the picker read and write them -->
+    <div id="stateInputs" hidden>
+        <input type="color" id="nameColor" value="#fefefe" tabindex="-1"><input type="text" id="nameColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="dialogueColor" value="#fefefe" tabindex="-1"><input type="text" id="dialogueColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="italicColor" value="#fefefe" tabindex="-1"><input type="text" id="italicColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="boldColor" value="#fefefe" tabindex="-1"><input type="text" id="boldColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="whisperColor" value="#fefefe" tabindex="-1"><input type="text" id="whisperColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="lowColor" value="#fefefe" tabindex="-1"><input type="text" id="lowColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="sayColor" value="#fefefe" tabindex="-1"><input type="text" id="sayColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="longColor" value="#fefefe" tabindex="-1"><input type="text" id="longColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="yellColor" value="#fefefe" tabindex="-1"><input type="text" id="yellColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="mewhisperColor" value="#fefefe" tabindex="-1"><input type="text" id="mewhisperColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="melowColor" value="#fefefe" tabindex="-1"><input type="text" id="melowColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="menormalColor" value="#fefefe" tabindex="-1"><input type="text" id="menormalColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="melongColor" value="#fefefe" tabindex="-1"><input type="text" id="melongColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="doColor" value="#fefefe" tabindex="-1"><input type="text" id="doColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="oocColor" value="#fefefe" tabindex="-1"><input type="text" id="oocColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="pmColor" value="#fefefe" tabindex="-1"><input type="text" id="pmColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="factionColor" value="#fefefe" tabindex="-1"><input type="text" id="factionColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="safehouseColor" value="#fefefe" tabindex="-1"><input type="text" id="safehouseColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="generalColor" value="#fefefe" tabindex="-1"><input type="text" id="generalColorText" value="#FEFEFE" tabindex="-1">
+        <input type="color" id="adminColor" value="#fefefe" tabindex="-1"><input type="text" id="adminColorText" value="#FEFEFE" tabindex="-1">
+    </div>
 
-            <!-- Player Settings -->
-            <div class="settings-section">
-                <div class="section-header" onclick="toggleSection('section-player')">
-                    <span>Player Settings</span>
-                    <svg class="section-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                </div>
-                <div class="section-content" id="section-player">
-                    <div class="color-group">
-                        <h3>Your Name</h3>
-                        <div class="color-row">
-                            <label data-tippy-content="Your character's name color as it appears in chat.">Name Color</label>
-                            <input type="color" id="nameColor" value="#FEFEFE">
-                            <input type="text" id="nameColorText" value="#FEFEFE">
-                            <button class="copy-btn" onclick="copyCommand('color')">Copy</button>
-                        </div>
-                    </div>
-                    <div class="color-group">
-                        <h3>Text Formatting</h3>
-                        <div class="color-row">
-                            <label data-tippy-content="Color of spoken dialogue inside quotation marks.">Dialogue " "</label>
-                            <input type="color" id="dialogueColor" value="#FEFEFE">
-                            <input type="text" id="dialogueColorText" value="#FEFEFE">
-                            <button class="copy-btn" onclick="copyCommand('dc')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Color of italic text wrapped in single asterisks *like this*.">Italics *text*</label>
-                            <input type="color" id="italicColor" value="#ADD4A0">
-                            <input type="text" id="italicColorText" value="#ADD4A0">
-                            <button class="copy-btn" onclick="copyCommand('ic')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Color of bold text wrapped in double asterisks **like this**.">Bold **text**</label>
-                            <input type="color" id="boldColor" value="#C3A4CF">
-                            <input type="text" id="boldColorText" value="#C3A4CF">
-                            <button class="copy-btn" onclick="copyCommand('bc')">Copy</button>
-                        </div>
-                    </div>
-                </div>
+    <!-- Setup -->
+    <main class="view" id="viewSetup" role="tabpanel" aria-labelledby="tabExamples">
+        <section class="colors" id="colors" aria-label="Colors">
+            <div class="grid" id="cellGrid">
+                <!-- Color cells rendered by JavaScript -->
             </div>
 
-            <!-- Dialogue Only (section id: section-voice) -->
-            <div class="settings-section">
-                <div class="section-header" onclick="toggleSection('section-voice')">
-                    <span>Dialogue Only</span>
-                    <svg class="section-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                </div>
-                <div class="section-content" id="section-voice">
-                    <div class="color-group">
-                        <div class="color-row">
-                            <label data-tippy-content="Whisper range (~1 tile). Very quiet, only nearby players can hear.">/whisper</label>
-                            <input type="color" id="whisperColor" value="#B4FFC5">
-                            <input type="text" id="whisperColorText" value="#B4FFC5">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'whisper')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Low voice range (~3 tiles). Quiet speech for close conversations.">/low</label>
-                            <input type="color" id="lowColor" value="#B4FFFF">
-                            <input type="text" id="lowColorText" value="#B4FFFF">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'low')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Normal speaking voice (~10 tiles). Default conversation range.">/say</label>
-                            <input type="color" id="sayColor" value="#FEFEFE">
-                            <input type="text" id="sayColorText" value="#FEFEFE">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'say')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Long range voice (~20 tiles). Shouting to be heard at a distance.">/long</label>
-                            <input type="color" id="longColor" value="#FFD699">
-                            <input type="text" id="longColorText" value="#FFD699">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'long')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Yelling range (~30 tiles). Loud yelling, may attract zombies!">/yell</label>
-                            <input type="color" id="yellColor" value="#E69696">
-                            <input type="text" id="yellColorText" value="#E69696">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'yell')">Copy</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Emotes & Dialogue (section id: section-voiceme) -->
-            <div class="settings-section">
-                <div class="section-header" onclick="toggleSection('section-voiceme')">
-                    <span>Emotes &amp; Dialogue</span>
-                    <svg class="section-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                </div>
-                <div class="section-content" id="section-voiceme">
-                    <div class="color-group">
-                        <div class="color-row">
-                            <label data-tippy-content="Emote at whisper range. Actions only visible to players very close by.">/mewhisper</label>
-                            <input type="color" id="mewhisperColor" value="#B4FFC5">
-                            <input type="text" id="mewhisperColorText" value="#B4FFC5">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'whisperme', 'mewhisperColor')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Emote at low voice range. Subtle actions for nearby players.">/melow</label>
-                            <input type="color" id="melowColor" value="#B4FFFF">
-                            <input type="text" id="melowColorText" value="#B4FFFF">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'melow')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Standard emote at normal speaking range.">/me</label>
-                            <input type="color" id="menormalColor" value="#DFFDFF">
-                            <input type="text" id="menormalColorText" value="#DFFDFF">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'me', 'menormalColor')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Emote at long range. Visible actions like waving or signaling.">/melong</label>
-                            <input type="color" id="melongColor" value="#FFD699">
-                            <input type="text" id="melongColorText" value="#FFD699">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'melong')">Copy</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Roleplay Channels -->
-            <div class="settings-section">
-                <div class="section-header" onclick="toggleSection('section-rp')">
-                    <span>Roleplay Channels</span>
-                    <svg class="section-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                </div>
-                <div class="section-content" id="section-rp">
-                    <div class="color-group">
-                        <div class="color-row">
-                            <label data-tippy-content="Environment descriptions. Describes surroundings or events, not character actions.">/do</label>
-                            <input type="color" id="doColor" value="#E1DFFF">
-                            <input type="text" id="doColorText" value="#E1DFFF">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'do')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Out of Character. Talk as yourself, not your character.">/ooc</label>
-                            <input type="color" id="oocColor" value="#92FF94">
-                            <input type="text" id="oocColorText" value="#92FF94">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'ooc')">Copy</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Group Channels -->
-            <div class="settings-section">
-                <div class="section-header" onclick="toggleSection('section-group')">
-                    <span>Group Channels</span>
-                    <svg class="section-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                </div>
-                <div class="section-content" id="section-group">
-                    <div class="color-group">
-                        <div class="color-row">
-                            <label data-tippy-content="Private Messages. Direct messages to a specific player.">/pm</label>
-                            <input type="color" id="pmColor" value="#FFB8DA">
-                            <input type="text" id="pmColorText" value="#FFB8DA">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'pm')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Faction chat. Only members of your faction can see these messages.">/faction</label>
-                            <input type="color" id="factionColor" value="#AAFFAA">
-                            <input type="text" id="factionColorText" value="#AAFFAA">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'faction')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Safehouse chat. Only players in your safehouse can see these messages.">/safehouse</label>
-                            <input type="color" id="safehouseColor" value="#FFFF60">
-                            <input type="text" id="safehouseColorText" value="#FFFF60">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'safehouse')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="General/Global chat. Server-wide messages visible to all players.">/general</label>
-                            <input type="color" id="generalColor" value="#BEBEFF">
-                            <input type="text" id="generalColorText" value="#BEBEFF">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'general')">Copy</button>
-                        </div>
-                        <div class="color-row">
-                            <label data-tippy-content="Admin messages. Server announcements and admin communications.">/admin</label>
-                            <input type="color" id="adminColor" value="#FFAAAA">
-                            <input type="text" id="adminColorText" value="#FFAAAA">
-                            <button class="copy-btn" onclick="copyCommand('emotecolor', 'admin')">Copy</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Advanced Emotes -->
             <div class="settings-section">
                 <div class="section-header" onclick="toggleSection('section-advanced')">
-                    <span>Advanced Emotes</span>
-                    <svg class="section-chevron collapsed" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                    <span>Advanced emotes</span>
+                    <span class="count" id="advCount"></span>
+                    <svg class="section-chevron collapsed" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>
                 </div>
                 <div class="section-content collapsed" id="section-advanced">
-                    <p class="advanced-note">Fine-tune colors for specific message lengths and variations. These override the basic emote colors above. Rows left at #FEFEFE count as "not set" and are skipped.</p>
-                    <div class="advanced-grid" id="advancedGrid">
+                    <p class="advanced-note">Low and long variants of each channel. A color set here overrides the basic color above. Cells marked "not set" are skipped.</p>
+                    <div class="grid" id="advancedGrid">
                         <!-- Generated by JavaScript -->
                     </div>
                 </div>
             </div>
 
+            <div class="list-actions">
+                <button type="button" class="action-btn cta-btn" id="copyAllBtn" onclick="copyAllCommands()">Copy all 20 commands</button>
+                <button type="button" class="action-btn view-commands-btn" onclick="openCommandsModal()">View commands</button>
+            </div>
+
+            <!-- Color picker (one, moved to whichever cell is open) -->
+            <div class="picker" id="picker" role="dialog" aria-label="Color picker">
+                <div class="pk-head">
+                    <span class="pk-name" id="pkName"></span>
+                    <span class="pk-cmd" id="pkCmd"></span>
+                    <button type="button" class="pk-close" id="pkClose" aria-label="Close color picker"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+                </div>
+                <p class="pk-tip" id="pkTip"></p>
+                <div class="pk-sv" id="pkSv" tabindex="0" role="slider" aria-label="Saturation and brightness. Arrow keys adjust." aria-valuetext=""><i id="pkSvDot"></i></div>
+                <div class="pk-hue" id="pkHue" tabindex="0" role="slider" aria-label="Hue" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"><i id="pkHueDot"></i></div>
+                <label class="pk-hex">Hex
+                    <input type="text" id="pkHex" spellcheck="false" autocomplete="off" aria-describedby="pkHelp">
+                </label>
+                <span class="pk-help" id="pkHelp">Also takes #f00 or 255,0,0</span>
+                <div class="pk-reuse" id="pkReuse"></div>
+                <div class="pk-actions">
+                    <button type="button" class="action-btn cta-btn" id="pkCopy">Copy command</button>
+                    <button type="button" class="action-btn" id="pkReset">Reset</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="preview" aria-label="Preview">
+            <div class="stage">
+                <div class="chat-window" id="chatWindow">
+                    <div class="chat-titlebar" id="chatTitlebar">
+                        <span>Chat</span>
+                        <button type="button" class="icon-btn" id="chatSettingsBtn" aria-label="Chat window settings: title bar, background, opacity" aria-haspopup="true" aria-expanded="false" aria-controls="chatSettings"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4h10M2 10h10"/><circle cx="5" cy="4" r="1.6" fill="currentColor"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/></svg></button>
+                    </div>
+                    <div class="pop chat-settings" id="chatSettings">
+                        <div class="setting-row">
+                            <label>Title Bar:</label>
+                            <input type="color" id="titlebarColor" value="#2d2d2d">
+                            <input type="text" id="titlebarColorText" value="#2D2D2D" spellcheck="false">
+                            <button class="copy-btn-small" aria-label="Copy title bar hex value" onclick="copyHex('titlebar')">Copy</button>
+                        </div>
+                        <div class="setting-row">
+                            <label>Background:</label>
+                            <input type="color" id="bgColor" value="#000000">
+                            <input type="text" id="bgColorText" value="#000000" spellcheck="false">
+                            <button class="copy-btn-small" aria-label="Copy background hex value" onclick="copyHex('bg')">Copy</button>
+                        </div>
+                        <div class="setting-row">
+                            <label>Opacity:</label>
+                            <input type="range" id="bgOpacity" min="0" max="100" value="75" aria-label="Background opacity">
+                            <span class="opacity-value" id="opacityValue">75%</span>
+                        </div>
+                        <div class="bg-hex-display">Background: <code id="bgHex">#000000 @ 75%</code><code id="titlebarHex" hidden>#2D2D2D</code></div>
+                    </div>
+                    <div class="chat-preview" id="chatPreview">
+                        <!-- Chat messages will be rendered here -->
+                    </div>
+                </div>
+            </div>
+            <span class="preview-note">Example lines in your colors. Change a color and it updates here.</span>
+        </section>
+    </main>
+
+    <!-- Write -->
+    <main class="view" id="viewWrite" role="tabpanel" aria-labelledby="tabTryOwn">
+        <div class="write-head">
+            <h1>Emote pad</h1>
+            <div class="write-status">
+                <span class="saved" id="saveStatus"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 6.5l2.5 2.5 4.5-5.5"/></svg><span id="saveStatusText">Saved on this device</span></span>
+                <span id="writeNote">Spellcheck on</span>
+            </div>
         </div>
-
-        <!-- Right Panel: Preview -->
-        <div class="panel-right">
-            <!-- Preview Settings -->
-            <div class="preview-settings">
-                <h2>Preview Settings</h2>
-                <div class="setting-row">
-                    <label>Title Bar:</label>
-                    <input type="color" id="titlebarColor" value="#2d2d2d">
-                    <input type="text" id="titlebarColorText" value="#2D2D2D" style="width: 72px; padding: 4px 6px; border: 1px solid #475569; border-radius: 4px; background: #0F172A; color: #F8FAFC; font-family: monospace; font-size: 0.82em;">
+        <div class="pad-card">
+            <section class="pad" aria-label="Emote pad">
+                <div class="pad-scroll" id="padScroll">
+                    <div class="test-mode-editor is-empty" id="testModeEditor"
+                         role="textbox" aria-multiline="true" aria-label="Emote pad text"
+                         spellcheck="true"
+                         data-placeholder='Type here... e.g. /melow brushes her hair back with a low hum, "you really think so?"'></div>
+                    <div class="line-gutter" id="lineGutter" aria-hidden="true"></div>
                 </div>
-                <div class="setting-row">
-                    <label>Background:</label>
-                    <input type="color" id="bgColor" value="#000000">
-                    <input type="text" id="bgColorText" value="#000000" style="width: 72px; padding: 4px 6px; border: 1px solid #475569; border-radius: 4px; background: #0F172A; color: #F8FAFC; font-family: monospace; font-size: 0.82em;">
-                    <label style="min-width: auto;">Opacity:</label>
-                    <input type="range" id="bgOpacity" min="0" max="100" value="75" aria-label="Background opacity">
-                    <span class="opacity-value" id="opacityValue">75%</span>
+                <div class="issues" id="issues" role="status" aria-live="polite"></div>
+                <div class="pad-foot">
+                    <span class="pad-stats" id="padStats"></span>
+                    <label class="limit" title="If your server caps chat length, enter it here and longer lines are marked">Line limit
+                        <input type="number" id="lineLimit" min="1" max="9999" inputmode="numeric" placeholder="none">
+                    </label>
+                    <button type="button" class="action-btn test-clear-btn" onclick="clearTestEditor()">Clear</button>
+                    <button type="button" class="action-btn cta-btn test-copy-btn" onclick="copyTestText()">Copy text</button>
                 </div>
-            </div>
-
-            <!-- Chat Window -->
-            <div class="chat-window" id="chatWindow">
-                <div class="chat-titlebar" id="chatTitlebar">
-                    <span>Chat</span>
-                    <div class="mode-tabs" role="tablist" aria-label="Preview mode">
-                        <button type="button" class="mode-tab" role="tab" id="tabExamples" aria-selected="true" aria-controls="chatPreview" data-tippy-content="Sample chat in your colors">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            Examples
-                        </button>
-                        <button type="button" class="mode-tab" role="tab" id="tabTryOwn" aria-selected="false" aria-controls="testModeContainer" tabindex="-1" data-tippy-content="Type your own emotes and see them in your colors">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>
-                            Try your own
-                        </button>
-                    </div>
-                    <div class="hex-display">
-                        <code id="titlebarHex">#2D2D2D</code>
-                        <button class="copy-btn-small" aria-label="Copy title bar hex value" onclick="copyHex('titlebar')">Copy</button>
-                    </div>
-                </div>
-                <div class="chat-preview" id="chatPreview">
-                    <!-- Chat messages will be rendered here -->
-                </div>
-                <div class="test-mode-container" id="testModeContainer">
-                    <div class="test-mode-wrap">
-                        <div class="test-mode-editor is-empty" id="testModeEditor"
-                             role="textbox" aria-multiline="true" aria-label="Test Mode RP text"
-                             spellcheck="true"
-                             data-placeholder='Type here... e.g. /melow brushes her hair back with a low hum, "you really think so?"'></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- BG Hex Display -->
-            <div class="bg-hex-display">
-                <span>Background:</span>
-                <code id="bgHex">#000000 @ 75%</code>
-                <button class="copy-btn-small" aria-label="Copy background hex value" onclick="copyHex('bg')">Copy</button>
-            </div>
-
-            <!-- Test Mode Actions (shown only in test mode) -->
-            <div class="test-mode-actions" id="testModeActions" style="display: none;">
-                <button class="action-btn test-copy-btn" onclick="copyTestText()">Copy Text</button>
-                <button class="action-btn test-clear-btn" onclick="clearTestEditor()">Clear</button>
-                <button type="button" class="action-btn test-expand-btn" id="testExpandBtn" aria-pressed="false" onclick="toggleNotepadExpanded()">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="testExpandIcon" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>
-                    <span id="testExpandLabel">Expand</span>
-                </button>
-                <span class="test-mode-hint">Spellcheck on &bull; Commands: /me /melow /melong /mewhisper /do /whisper /say /low /long /yell /ooc /pm /faction /safehouse /general /admin</span>
-            </div>
-
-            <!-- View All Commands Button -->
-            <button class="action-btn cta-btn view-commands-btn" onclick="openCommandsModal()">View All Commands</button>
+            </section>
+            <aside class="key" id="commandKey" aria-label="Command key">
+                <!-- Command key rendered by JavaScript -->
+            </aside>
         </div>
-    </div>
-
-    <div class="notepad-backdrop" id="notepadBackdrop" onclick="setNotepadExpanded(false)"></div>
+    </main>
 
     <div class="copied-toast" id="toast" role="status" aria-live="polite">Copied to clipboard!</div>
 
@@ -1550,6 +984,7 @@
             const text = document.getElementById(`adv_${emote}Text`);
             if (picker) picker.value = color;
             if (text) text.value = color.toUpperCase();
+            refreshCells();
         }
 
         // Default values for reset
@@ -1703,17 +1138,18 @@
             return ok;
         }
 
-        // Copy text, and only say "copied" once it really was
+        // Copy text, and only say "copied" once it really was. Resolves to true or
+        // false so the control that was clicked can show its own "Copied".
         function copyText(text, successMessage) {
-            const failed = () => showToast("Couldn't copy — the browser blocked clipboard access", { error: true, duration: 4000 });
+            const ok = () => { showToast(successMessage); return true; };
+            const failed = () => {
+                showToast("Couldn't copy — the browser blocked clipboard access", { error: true, duration: 4000 });
+                return false;
+            };
             if (!navigator.clipboard || !navigator.clipboard.writeText) {
-                if (legacyCopy(text)) showToast(successMessage); else failed();
-                return;
+                return Promise.resolve(legacyCopy(text) ? ok() : failed());
             }
-            navigator.clipboard.writeText(text).then(
-                () => showToast(successMessage),
-                () => { if (legacyCopy(text)) showToast(successMessage); else failed(); }
-            );
+            return navigator.clipboard.writeText(text).then(ok, () => (legacyCopy(text) ? ok() : failed()));
         }
 
         // Copy hex value
@@ -1724,7 +1160,7 @@
             } else {
                 hex = document.getElementById('bgColor').value.toUpperCase();
             }
-            copyText(hex, `Copied: ${hex}`);
+            return copyText(hex, `Copied: ${hex}`);
         }
 
         // Copy a single command
@@ -1744,7 +1180,7 @@
             } else {
                 command = `/${type} ${rgb}`;
             }
-            copyText(command, `Copied: ${command}`);
+            return copyText(command, `Copied: ${command}`);
         }
 
         // Copy advanced command
@@ -1753,7 +1189,7 @@
             const color = advancedColors[emoteType] || ADV_UNSET;
             const rgb = hexToRgb(color);
             const command = `/emotecolor ${emoteType} ${rgb}`;
-            copyText(command, `Copied: ${command}`);
+            return copyText(command, `Copied: ${command}`);
         }
 
         // Generate all commands
@@ -1784,12 +1220,15 @@
         // Copy all commands
         function copyAllCommands() {
             const commands = generateAllCommands();
-            copyText(commands, 'All commands copied!');
+            return copyText(commands, 'All commands copied!');
         }
 
-        // Update command output display
+        // Update command output display (and the count on the Copy all button)
         function updateCommandOutput() {
-            document.getElementById('commandOutput').textContent = generateAllCommands();
+            const commands = generateAllCommands();
+            document.getElementById('commandOutput').textContent = commands;
+            const btn = document.getElementById('copyAllBtn');
+            if (btn) btn.textContent = `Copy all ${commands.split('\n').length} commands`;
         }
 
         // Render chat preview
@@ -1912,10 +1351,6 @@
                     <span class="timestamp">[12:17]</span>
                     <span style="color: ${adminColor}">[Admin] Server restart in 10 minutes.</span>
                 </div>
-                <button type="button" class="try-own-prompt" onclick="setTestMode(true)">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>
-                    <span>Want to see <i>your</i> lines in these colors? <u>Type your own emotes</u> &rarr;</span>
-                </button>
             `;
         }
 
@@ -1967,31 +1402,30 @@
         // Track if advanced section has been generated
         let advancedGenerated = false;
 
-        // Generate advanced emote color inputs
+        // Generate the advanced emote cells (first time the section is opened).
+        // The hidden inputs mirror each color, as the visible ones did in v2.
         function generateAdvancedInputs() {
             const grid = document.getElementById('advancedGrid');
-            let html = '';
+            let html = '<span></span><span class="g-head">Low</span><span class="g-head">Long</span>';
+            let mirror = '';
 
             for (const [group, emotes] of Object.entries(advancedEmotes)) {
-                html += `<div class="advanced-group"><h4>${group}</h4>`;
-                for (const emote of emotes) {
-                    const displayName = emote.replace(group.toLowerCase(), '');
-                    // Use existing value if loaded from preferences, otherwise default
-                    const color = isValidHex(advancedColors[emote]) ? advancedColors[emote] : ADV_UNSET;
-                    advancedColors[emote] = color;
-                    html += `
-                        <div class="advanced-row">
-                            <label>${displayName || 'base'}</label>
-                            <input type="color" id="adv_${emote}" value="${color}" aria-label="${emote} color" onchange="updateAdvancedColor('${emote}', this.value)">
-                            <input type="text" id="adv_${emote}Text" value="${color.toUpperCase()}" aria-label="${emote} hex value" onchange="updateAdvancedColorFromText('${emote}', this.value)">
-                            <button class="copy-btn" aria-label="Copy ${emote} command" onclick="copyAdvancedCommand('${emote}')">Copy</button>
-                        </div>
-                    `;
+                for (let i = 0; i < emotes.length; i += 2) {
+                    const extra = emotes[i].replace(/(low|long)$/, '').slice(group.length);
+                    html += `<span class="g-lab">${extra ? group + ' ' + extra : group}</span>`;
+                    for (const emote of emotes.slice(i, i + 2)) {
+                        // Use existing value if loaded from preferences, otherwise default
+                        const color = isValidHex(advancedColors[emote]) ? advancedColors[emote] : ADV_UNSET;
+                        advancedColors[emote] = color;
+                        html += cellHtml('adv', emote);
+                        mirror += `<input type="color" id="adv_${emote}" value="${color}" aria-label="${emote} color">` +
+                            `<input type="text" id="adv_${emote}Text" value="${color.toUpperCase()}" aria-label="${emote} hex value">`;
+                    }
                 }
-                html += '</div>';
             }
 
-            grid.innerHTML = html;
+            grid.innerHTML = html + `<div hidden>${mirror}</div>`;
+            refreshCells();
         }
 
         // Update advanced color
@@ -2186,6 +1620,22 @@
 
         // Changelog data - add new entries at the top
         const changelog = [
+            {
+                version: '3.0.0',
+                date: '2026-12-01',
+                changes: [
+                    'New look, with two clear modes: Setup and Write. The tool opens in whichever one you used last',
+                    'Setup: speech and /me colors now sit side by side by range (whisper, low, normal, long, yell)',
+                    'Setup: click any color to open the new picker. Its hex box also takes short hex (#f00) and RGB (255,0,0), and says so when what you typed is not a color',
+                    'Setup: each color shows its hex; hover it to Copy, and it says Copied right there',
+                    'Write: the emote pad now fills the screen, with a character count beside every line and an optional line limit',
+                    'Write: a mistyped command such as /mewisper is flagged, with a one-click fix',
+                    'Write: click a command in the key to put it at the start of your line; Clear can be undone',
+                    'Export, Import, Reset and the Changelog moved into the \u22ef menu. Title bar, background and opacity moved to the sliders button on the chat title bar',
+                    'Removed: the Expand button (the pad is already the whole screen), the "Type your own emotes" prompt under the examples, and the external tooltip scripts',
+                    'Your saved colors, exported settings, share links and notepad text all carry over unchanged'
+                ]
+            },
             {
                 version: '2.2.1',
                 date: '2026-10-17',
@@ -2635,13 +2085,13 @@
                 ];
 
                 html += `
-                    <div class="theme-card" data-theme-id="${id}" onclick="previewTheme('${id}')">
-                        <div class="theme-card-name">${theme.name}</div>
-                        <div class="theme-card-swatches">
-                            ${swatches.map(color => `<div class="theme-swatch" style="background: ${color}"></div>`).join('')}
-                        </div>
-                        <div class="theme-card-description">${theme.description}</div>
-                    </div>
+                    <button type="button" class="theme-card" data-theme-id="${id}" onclick="previewTheme('${id}')">
+                        <span class="theme-card-name">${theme.name}</span>
+                        <span class="theme-card-swatches">
+                            ${swatches.map(color => `<span class="theme-swatch" style="background: ${color}"></span>`).join('')}
+                        </span>
+                        <span class="theme-card-description">${theme.description}</span>
+                    </button>
                 `;
             }
 
@@ -2978,25 +2428,12 @@
         // Handle shared links on page load
         handleSharedLink();
 
-        // Initialize Tippy.js tooltips (with CDN fallback check)
-        if (typeof tippy === 'function') {
-            tippy('[data-tippy-content]', {
-                theme: 'custom',
-                placement: 'top',
-                arrow: true,
-                delay: [200, 0],
-                duration: [200, 150]
-            });
-        }
-
         // ========================================
         // Test Mode — Live RP Notepad (single editable layer + CSS Custom Highlight API)
         // ========================================
 
         const tabExamples = document.getElementById('tabExamples');
         const tabTryOwn = document.getElementById('tabTryOwn');
-        const testModeContainer = document.getElementById('testModeContainer');
-        const testModeActions = document.getElementById('testModeActions');
         const testEditor = document.getElementById('testModeEditor');
         const chatPreviewEl = document.getElementById('chatPreview');
 
@@ -3212,7 +2649,14 @@
             testEditor.classList.toggle('is-empty', text === '' || text === '\n');
 
             // Save to localStorage
-            safeStorage('set', 'zb_test_mode_content', getTestText());
+            const stored = safeStorage('set', 'zb_test_mode_content', getTestText());
+
+            const commandMap = getCommandColorMap();
+            const lines = text.split('\n');
+
+            // Character counts, the line limit and unknown commands
+            const notes = analyseLines(lines, commandMap);
+            updateWriteMeta(notes, chunks, stored === true);
 
             if (!highlightsSupported) return;
 
@@ -3222,11 +2666,10 @@
                 dialogue: document.getElementById('dialogueColor').value,
                 say: document.getElementById('sayColor').value
             };
-            const commandMap = getCommandColorMap();
             const segs = [];
             let activeColor = null;
             let offset = 0;
-            for (const line of text.split('\n')) {
+            for (const line of lines) {
                 if (line !== '') { // empty lines keep activeColor
                     activeColor = colorizeLine(line, offset, activeColor, commandMap, colors, segs);
                 }
@@ -3254,39 +2697,44 @@
                 groups.get(name).push(range);
             }
 
+            // Marks with fixed styles (see the ::highlight rules in the stylesheet)
+            const marks = { 'zbc-x-unknown': notes.unknown, 'zbc-x-over': notes.over };
+            for (const [name, list] of Object.entries(marks)) {
+                const ranges = list.map(s => rangeFromOffsets(chunks, s.start, s.end)).filter(Boolean);
+                if (ranges.length) groups.set(name, ranges);
+            }
+
             for (const name of [...CSS.highlights.keys()]) {
                 if (name.startsWith(HIGHLIGHT_PREFIX) && !groups.has(name)) CSS.highlights.delete(name);
             }
             for (const [name, ranges] of groups) {
-                CSS.highlights.set(name, new Highlight(...ranges));
+                const highlight = new Highlight(...ranges);
+                if (name === 'zbc-x-unknown') highlight.priority = 1; // its color wins over the line color
+                CSS.highlights.set(name, highlight);
             }
         }
 
         testEditor.addEventListener('input', updateTestEditor);
 
-        // Switch between the Examples and "Try your own" (Test Mode) tabs
+        // Switch between Setup and Write. (Write is what v2 called Test Mode; the
+        // function name and the storage key are unchanged, so the last-used mode
+        // is remembered exactly as the open tab was before.)
         function setTestMode(active) {
             testModeActive = active;
             tabExamples.setAttribute('aria-selected', active ? 'false' : 'true');
             tabTryOwn.setAttribute('aria-selected', active ? 'true' : 'false');
             tabExamples.tabIndex = active ? -1 : 0;
             tabTryOwn.tabIndex = active ? 0 : -1;
+            document.body.dataset.mode = active ? 'write' : 'setup';
+            closePicker(false);
 
             if (active) {
-                chatPreviewEl.classList.add('hidden-mode');
-                testModeContainer.classList.add('active');
-                testModeActions.style.display = 'flex';
                 applyTestEditorBackground();
                 updateTestEditor();
                 testEditor.focus();
-                // Once someone has found the notepad, stop drawing attention to it
+                // Once someone has found the pad, stop drawing attention to it
                 tabTryOwn.classList.remove('pulse');
                 safeStorage('set', 'zb_try_own_seen', '1');
-            } else {
-                setNotepadExpanded(false);
-                chatPreviewEl.classList.remove('hidden-mode');
-                testModeContainer.classList.remove('active');
-                testModeActions.style.display = 'none';
             }
 
             safeStorage('set', 'zb_test_mode_active', active ? '1' : '0');
@@ -3307,31 +2755,9 @@
             });
         });
 
-        // Expanded notepad: the chat window grows to fill most of the page
-        const testExpandBtn = document.getElementById('testExpandBtn');
-        const testExpandLabel = document.getElementById('testExpandLabel');
-        const testExpandIcon = document.getElementById('testExpandIcon');
-        const EXPAND_ICON = 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7';
-        const COLLAPSE_ICON = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
-
-        function setNotepadExpanded(expanded) {
-            if (expanded && !testModeActive) return;
-            document.body.classList.toggle('notepad-expanded', expanded);
-            testExpandBtn.setAttribute('aria-pressed', expanded ? 'true' : 'false');
-            testExpandLabel.textContent = expanded ? 'Collapse' : 'Expand';
-            testExpandIcon.setAttribute('d', expanded ? COLLAPSE_ICON : EXPAND_ICON);
-            if (expanded) testEditor.focus();
-        }
-
-        function toggleNotepadExpanded() {
-            setNotepadExpanded(!document.body.classList.contains('notepad-expanded'));
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('notepad-expanded')) {
-                setNotepadExpanded(false);
-            }
-        });
+        // The Expand button is gone (the pad is the whole Write screen). Kept as
+        // a harmless stand-in for anything that still calls it.
+        function setNotepadExpanded() {}
 
         // Apply the chat background to the test editor
         function applyTestEditorBackground() {
@@ -3349,15 +2775,25 @@
 
         // Copy raw text from the editor
         function copyTestText() {
-            copyText(getTestText(), 'Copied RP text!');
+            return copyText(getTestText(), 'Copied RP text!');
         }
 
-        // Clear the editor
+        // Clear the editor (with an Undo, since this wipes everything typed)
         function clearTestEditor() {
+            const before = getTestText();
             setTestText('');
             updateTestEditor();
             testEditor.focus();
-            showToast('Cleared!');
+            if (!before) { showToast('Cleared!'); return; }
+            showToast('Cleared', {
+                actionLabel: 'Undo',
+                duration: 8000,
+                onAction: () => {
+                    setTestText(before);
+                    updateTestEditor();
+                    testEditor.focus();
+                }
+            });
         }
 
         // Hook into renderChatPreview to also update test editor
@@ -3368,10 +2804,11 @@
                 applyTestEditorBackground();
                 updateTestEditor();
             }
+            refreshCells();
         };
 
         if (!highlightsSupported) {
-            const hint = document.querySelector('.test-mode-hint');
+            const hint = document.getElementById('writeNote');
             if (hint) hint.textContent = 'Live colors need a newer browser (Chrome/Edge 105+, Safari 17.2+, Firefox 140+)';
         }
 
@@ -3398,9 +2835,735 @@
                 tabTryOwn.classList.add('pulse');
             }
             const savedActive = safeStorage('get', 'zb_test_mode_active');
-            if (savedActive === '1') {
+            if (savedActive === '1' && !window.location.hash.startsWith('#config=')) {
                 setTestMode(true);
             }
+        })();
+
+        // ========================================
+        // v3 interface: color cells, picker, menus, Write tools
+        // ========================================
+        // Everything above keeps the v2 logic and storage formats. This layer draws
+        // the new controls and talks to that logic through the same inputs and
+        // functions. `var` on purpose: some functions here are called by the code
+        // above while the page is still starting up, before these lines have run.
+        var uiReady = false;
+        var pk = { cell: null, kind: null, key: null, h: 0, s: 0, v: 1, hex: '#FFFFFF', dragging: false };
+        var lastPadSel = null;
+        var lastIssueSig = '';
+
+        function byId(id) { return document.getElementById(id); }
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // What each basic color is called on screen, and what it is for
+        var CHANNEL_INFO = {
+            name: { label: 'Name', tip: "Your character's name color as it appears in chat." },
+            dialogue: { label: 'Dialogue', tip: 'Color of spoken dialogue inside "quotation marks".' },
+            italic: { label: 'Italics', tip: 'Color of italic text wrapped in single asterisks *like this*.' },
+            bold: { label: 'Bold', tip: 'Color of bold text wrapped in double asterisks **like this**.' },
+            whisper: { label: '/whisper', tip: 'Whisper range (~1 tile). Very quiet, only nearby players can hear.' },
+            low: { label: '/low', tip: 'Low voice range (~3 tiles). Quiet speech for close conversations.' },
+            say: { label: '/say', tip: 'Normal speaking voice (~10 tiles). Default conversation range.' },
+            long: { label: '/long', tip: 'Long range voice (~20 tiles). Shouting to be heard at a distance.' },
+            yell: { label: '/yell', tip: 'Yelling range (~30 tiles). Loud yelling, may attract zombies!' },
+            mewhisper: { label: '/mewhisper', tip: 'Emote at whisper range. Actions only visible to players very close by.' },
+            melow: { label: '/melow', tip: 'Emote at low voice range. Subtle actions for nearby players.' },
+            menormal: { label: '/me', tip: 'Standard emote at normal speaking range.' },
+            melong: { label: '/melong', tip: 'Emote at long range. Visible actions like waving or signaling.' },
+            do: { label: '/do', tip: 'Environment descriptions. Describes surroundings or events, not character actions.' },
+            ooc: { label: '/ooc', tip: 'Out of Character. Talk as yourself, not your character.' },
+            pm: { label: '/pm', tip: 'Private Messages. Direct messages to a specific player.' },
+            faction: { label: '/faction', tip: 'Faction chat. Only members of your faction can see these messages.' },
+            safehouse: { label: '/safehouse', tip: 'Safehouse chat. Only players in your safehouse can see these messages.' },
+            general: { label: '/general', tip: 'General/Global chat. Server-wide messages visible to all players.' },
+            admin: { label: '/admin', tip: 'Admin messages. Server announcements and admin communications.' }
+        };
+
+        // Rows of the Setup table: a label, then up to two color cells
+        var CELL_LAYOUT = [
+            { label: 'You', cells: ['name', 'dialogue'] },
+            { label: '', cells: ['italic', 'bold'] },
+            { gap: true },
+            { head: ['Range', 'Speech', 'Emote'] },
+            { label: 'Whisper', cells: ['whisper', 'mewhisper'] },
+            { label: 'Low', cells: ['low', 'melow'] },
+            { label: 'Normal', cells: ['say', 'menormal'] },
+            { label: 'Long', cells: ['long', 'melong'] },
+            { label: 'Yell', cells: ['yell', null] },
+            { gap: true },
+            { label: 'Channels', cells: ['do', 'ooc'] },
+            { label: '', cells: ['pm', 'faction'] },
+            { label: '', cells: ['safehouse', 'general'] },
+            { label: '', cells: ['admin', null] }
+        ];
+
+        // The command key on the Write screen. Aliases (/mew, /wme, /w) work in the
+        // pad but are not listed, as before.
+        var KEY_GROUPS = [
+            ['Emotes', [
+                { label: '/me', key: 'menormal', cmd: '/me' }, { label: '/melow', key: 'melow', cmd: '/melow' },
+                { label: '/melong', key: 'melong', cmd: '/melong' }, { label: '/mewhisper', key: 'mewhisper', cmd: '/mewhisper' },
+                { label: '/do', key: 'do', cmd: '/do' }
+            ]],
+            ['Speech', [
+                { label: '/whisper', key: 'whisper', cmd: '/whisper' }, { label: '/low', key: 'low', cmd: '/low' },
+                { label: '/say', key: 'say', cmd: '/say' }, { label: '/long', key: 'long', cmd: '/long' },
+                { label: '/yell', key: 'yell', cmd: '/yell' }
+            ]],
+            ['Channels', [
+                { label: '/ooc', key: 'ooc', cmd: '/ooc' }, { label: '/pm', key: 'pm', cmd: '/pm' },
+                { label: '/faction', key: 'faction', cmd: '/faction' }, { label: '/safehouse', key: 'safehouse', cmd: '/safehouse' },
+                { label: '/general', key: 'general', cmd: '/general' }, { label: '/admin', key: 'admin', cmd: '/admin' }
+            ]],
+            ['Inside a line', [
+                { label: '"dialogue"', key: 'dialogue', wrap: '"' },
+                { label: '*italics*', key: 'italic', wrap: '*' },
+                { label: '**bold**', key: 'bold', wrap: '**' }
+            ]]
+        ];
+
+        // ---- Color cells ----
+
+        function cellLabel(kind, key) { return kind === 'adv' ? key : CHANNEL_INFO[key].label; }
+        function cellCommand(kind, key) { return kind === 'adv' ? `/emotecolor ${key}` : `/${colorSettings[key].command}`; }
+        function cellColor(kind, key) {
+            if (kind === 'adv') return isValidHex(advancedColors[key]) ? advancedColors[key].toUpperCase() : ADV_UNSET;
+            return byId(colorSettings[key].id).value.toUpperCase();
+        }
+
+        function cellHtml(kind, key) {
+            const label = escapeHtml(cellLabel(kind, key));
+            const tip = kind === 'adv' ? '' : ` title="${escapeHtml(CHANNEL_INFO[key].tip)}"`;
+            return `<div class="cell" data-kind="${kind}" data-key="${key}">` +
+                `<button type="button" class="cell-pick" aria-haspopup="dialog" aria-expanded="false"${tip}><span class="sw"></span><span class="cell-label">${label}</span></button>` +
+                `<button type="button" class="cell-copy" aria-label="Copy ${label} command"><span class="hex"></span><span class="act">Copy</span><span class="done">Copied</span></button>` +
+                `</div>`;
+        }
+
+        function buildCells() {
+            let html = '';
+            for (const row of CELL_LAYOUT) {
+                if (row.gap) { html += '<span class="g-gap" aria-hidden="true"></span>'; continue; }
+                if (row.head) { html += row.head.map(h => `<span class="g-head">${h}</span>`).join(''); continue; }
+                html += `<span class="g-lab">${row.label}</span>`;
+                for (const key of row.cells) html += key ? cellHtml('base', key) : '<span aria-hidden="true"></span>';
+            }
+            byId('cellGrid').innerHTML = html;
+        }
+
+        // Repaint every cell from the current colors. Called after anything changes.
+        function refreshCells() {
+            if (!uiReady) return;
+            document.querySelectorAll('.cell').forEach(cell => {
+                const kind = cell.dataset.kind, key = cell.dataset.key;
+                const hex = cellColor(kind, key);
+                const unset = kind === 'adv' && !isAdvancedSet(hex);
+                cell.classList.toggle('is-unset', unset);
+                cell.querySelector('.sw').style.background = hex;
+                cell.querySelector('.hex').textContent = unset ? 'not set' : hex;
+                cell.querySelector('.cell-copy').disabled = unset;
+                cell.querySelector('.cell-pick').setAttribute('aria-label', `${cellLabel(kind, key)} color, ${unset ? 'not set' : hex}. Change`);
+            });
+            const total = KNOWN_ADVANCED.size;
+            const unsetCount = [...KNOWN_ADVANCED].filter(e => !isAdvancedSet(advancedColors[e])).length;
+            byId('advCount').textContent = unsetCount === total ? `${total} not set` : `${total - unsetCount} set, ${unsetCount} not set`;
+            refreshKey();
+            if (pk.cell && !pk.dragging) {
+                const now = cellColor(pk.kind, pk.key);
+                if (now !== pk.hex) { setPkFromHex(now); paintPicker(document.activeElement === byId('pkHex')); }
+            }
+        }
+
+        function flashCopied(btn) {
+            btn.classList.add('copied');
+            clearTimeout(btn._copiedTimer);
+            btn._copiedTimer = setTimeout(() => btn.classList.remove('copied'), 1600);
+        }
+
+        function copyCellCommand(kind, key) {
+            if (kind === 'adv') return Promise.resolve(copyAdvancedCommand(key));
+            const command = `${cellCommand(kind, key)} ${hexToRgb(cellColor(kind, key))}`;
+            return copyText(command, `Copied: ${command}`);
+        }
+
+        // ---- Color picker ----
+
+        function hexToHsv(hex) {
+            const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+            let h = 0;
+            if (d > 0) {
+                h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+                h = (h * 60 + 360) % 360;
+            }
+            return { h, s: mx === 0 ? 0 : d / mx, v: mx };
+        }
+        function hsvToHex(h, s, v) {
+            const f = (n) => {
+                const k = (n + h / 60) % 6;
+                const c = v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+                return Math.round(c * 255).toString(16).padStart(2, '0');
+            };
+            return ('#' + f(5) + f(3) + f(1)).toUpperCase();
+        }
+
+        // Accepts #RRGGBB, RRGGBB, #RGB, RGB, "255,0,0", "255 0 0" and "rgb(255, 0, 0)"
+        function parseColorInput(str) {
+            const t = String(str).trim();
+            let m = t.match(/^#?([0-9a-f]{6})$/i);
+            if (m) return '#' + m[1].toUpperCase();
+            m = t.match(/^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i);
+            if (m) return ('#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toUpperCase();
+            m = t.match(/^(?:rgb\s*\(\s*)?(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*\)?$/i);
+            if (m && m.slice(1).every(n => Number(n) <= 255)) {
+                return ('#' + m.slice(1).map(n => Number(n).toString(16).padStart(2, '0')).join('')).toUpperCase();
+            }
+            return null;
+        }
+
+        function setPkFromHex(hex) {
+            const c = hexToHsv(hex);
+            // Grays have no hue of their own; keep the slider where the user left it
+            if (c.s > 0 && c.v > 0) pk.h = c.h;
+            pk.s = c.s; pk.v = c.v; pk.hex = hex.toUpperCase();
+        }
+
+        function paintPicker(skipField) {
+            byId('pkSv').style.background = `linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, hsl(${Math.round(pk.h)}, 100%, 50%))`;
+            byId('pkSvDot').style.left = (pk.s * 100).toFixed(1) + '%';
+            byId('pkSvDot').style.top = ((1 - pk.v) * 100).toFixed(1) + '%';
+            byId('pkHueDot').style.left = (pk.h / 360 * 100).toFixed(1) + '%';
+            byId('pkHue').setAttribute('aria-valuenow', String(Math.round(pk.h)));
+            byId('pkSv').setAttribute('aria-valuetext', `Saturation ${Math.round(pk.s * 100)}%, brightness ${Math.round(pk.v * 100)}%`);
+            if (!skipField) {
+                byId('pkHex').value = pk.hex;
+                setHexInvalid(false);
+            }
+        }
+
+        function setHexInvalid(bad) {
+            byId('pkHex').classList.toggle('invalid', bad);
+            byId('pkHex').setAttribute('aria-invalid', bad ? 'true' : 'false');
+            byId('pkHelp').classList.toggle('invalid', bad);
+            byId('pkHelp').textContent = bad ? 'Not a color yet. Try #f00 or 255,0,0' : 'Also takes #f00 or 255,0,0';
+        }
+
+        // Other colors already in the palette, for quick reuse
+        function renderReuse() {
+            const seen = new Set([pk.hex]);
+            const list = [];
+            const add = (hex) => { if (!seen.has(hex)) { seen.add(hex); list.push(hex); } };
+            for (const key of Object.keys(colorSettings)) add(cellColor('base', key));
+            for (const emote of KNOWN_ADVANCED) { const c = cellColor('adv', emote); if (isAdvancedSet(c)) add(c); }
+            const box = byId('pkReuse');
+            box.innerHTML = list.length
+                ? '<span>Reuse</span>' + list.slice(0, 7).map(hex => `<button type="button" data-hex="${hex}" aria-label="Use ${hex}" title="${hex}" style="background:${hex}"></button>`).join('')
+                : '';
+        }
+
+        // Write a color into the app. commit = the user has settled on it (save it).
+        function applyColor(kind, key, hex, commit) {
+            if (kind === 'adv') {
+                if (commit) updateAdvancedColor(key, hex);
+                else { setAdvancedColor(key, hex); updateCommandOutput(); }
+                return;
+            }
+            const input = byId(colorSettings[key].id);
+            input.value = hex;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            if (commit) input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        function setPickerColor(hex, commit, skipField) {
+            setPkFromHex(hex);
+            applyColor(pk.kind, pk.key, pk.hex, commit);
+            paintPicker(skipField);
+            if (commit) renderReuse();
+        }
+
+        function positionPicker() {
+            if (!pk.cell) return;
+            const host = byId('colors'), p = byId('picker');
+            const hr = host.getBoundingClientRect(), cr = pk.cell.getBoundingClientRect();
+            const pw = p.offsetWidth, ph = p.offsetHeight;
+            let left = (cr.left + cr.width / 2 > hr.left + hr.width / 2) ? cr.right - hr.left - pw : cr.left - hr.left;
+            left = Math.max(0, Math.min(left, hr.width - pw));
+            let top = cr.bottom - hr.top + 6;
+            if (cr.bottom + 6 + ph > window.innerHeight - 8 && cr.top - 6 - ph > 8) top = cr.top - hr.top - ph - 6;
+            p.style.left = left + 'px';
+            p.style.top = top + 'px';
+        }
+
+        function openPicker(cell) {
+            if (pk.cell) closePicker(false);
+            pk.cell = cell; pk.kind = cell.dataset.kind; pk.key = cell.dataset.key;
+            setPkFromHex(cellColor(pk.kind, pk.key));
+            cell.classList.add('open');
+            cell.querySelector('.cell-pick').setAttribute('aria-expanded', 'true');
+            byId('pkName').textContent = cellLabel(pk.kind, pk.key);
+            byId('pkCmd').textContent = cellCommand(pk.kind, pk.key);
+            byId('pkTip').textContent = pk.kind === 'adv'
+                ? 'Overrides the basic color for this variant. Clear it to go back to "not set".'
+                : CHANNEL_INFO[pk.key].tip;
+            byId('pkReset').textContent = pk.kind === 'adv' ? 'Clear' : 'Reset';
+            byId('pkCopy').textContent = 'Copy command';
+            byId('picker').classList.add('open');
+            paintPicker(false);
+            renderReuse();
+            positionPicker();
+            byId('pkHex').focus();
+            byId('pkHex').select();
+        }
+
+        function closePicker(returnFocus) {
+            if (!uiReady || !pk.cell) return;
+            const btn = pk.cell.querySelector('.cell-pick');
+            pk.cell.classList.remove('open');
+            btn.setAttribute('aria-expanded', 'false');
+            byId('picker').classList.remove('open');
+            pk.cell = null;
+            if (returnFocus) btn.focus();
+        }
+
+        function initPicker() {
+            // Open, close and copy from the cells (basic and advanced share this)
+            byId('colors').addEventListener('click', (e) => {
+                const pick = e.target.closest('.cell-pick');
+                if (pick) {
+                    const cell = pick.closest('.cell');
+                    if (pk.cell === cell) closePicker(true); else openPicker(cell);
+                    return;
+                }
+                const copy = e.target.closest('.cell-copy');
+                if (copy && !copy.disabled) {
+                    const cell = copy.closest('.cell');
+                    copyCellCommand(cell.dataset.kind, cell.dataset.key).then(ok => { if (ok) flashCopied(copy); });
+                }
+            });
+
+            // Drag in the color square and along the hue bar
+            const drag = (el, onMove) => {
+                el.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    el.focus();
+                    try { el.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+                    pk.dragging = true;
+                    onMove(e);
+                    const up = () => {
+                        el.removeEventListener('pointermove', onMove);
+                        el.removeEventListener('pointerup', up);
+                        el.removeEventListener('pointercancel', up);
+                        pk.dragging = false;
+                        applyColor(pk.kind, pk.key, pk.hex, true);
+                        renderReuse();
+                    };
+                    el.addEventListener('pointermove', onMove);
+                    el.addEventListener('pointerup', up);
+                    el.addEventListener('pointercancel', up);
+                });
+            };
+            const fromHsv = (commit) => {
+                pk.hex = hsvToHex(pk.h, pk.s, pk.v);
+                applyColor(pk.kind, pk.key, pk.hex, commit);
+                paintPicker(false);
+            };
+            drag(byId('pkSv'), (e) => {
+                const r = byId('pkSv').getBoundingClientRect();
+                pk.s = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+                pk.v = 1 - Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+                fromHsv(false);
+            });
+            drag(byId('pkHue'), (e) => {
+                const r = byId('pkHue').getBoundingClientRect();
+                pk.h = Math.max(0, Math.min(359.9, (e.clientX - r.left) / r.width * 360));
+                fromHsv(false);
+            });
+            byId('pkSv').addEventListener('keydown', (e) => {
+                const step = e.shiftKey ? 0.1 : 0.02;
+                if (e.key === 'ArrowLeft') pk.s = Math.max(0, pk.s - step);
+                else if (e.key === 'ArrowRight') pk.s = Math.min(1, pk.s + step);
+                else if (e.key === 'ArrowUp') pk.v = Math.min(1, pk.v + step);
+                else if (e.key === 'ArrowDown') pk.v = Math.max(0, pk.v - step);
+                else return;
+                e.preventDefault();
+                fromHsv(true);
+            });
+            byId('pkHue').addEventListener('keydown', (e) => {
+                const step = e.shiftKey ? 20 : 3;
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') pk.h = Math.max(0, pk.h - step);
+                else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') pk.h = Math.min(359.9, pk.h + step);
+                else return;
+                e.preventDefault();
+                fromHsv(true);
+            });
+
+            // Hex box: apply as soon as it reads as a color, and say so when it doesn't
+            const hexField = byId('pkHex');
+            hexField.addEventListener('input', () => {
+                const hex = parseColorInput(hexField.value);
+                setHexInvalid(!hex && hexField.value.trim() !== '');
+                if (hex) setPickerColor(hex, false, true);
+            });
+            const commitField = () => {
+                const hex = parseColorInput(hexField.value);
+                if (hex) setPickerColor(hex, true, false);
+            };
+            hexField.addEventListener('change', commitField);
+            hexField.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitField(); hexField.select(); } });
+
+            byId('pkReuse').addEventListener('click', (e) => {
+                const b = e.target.closest('button[data-hex]');
+                if (b) setPickerColor(b.dataset.hex, true, false);
+            });
+            byId('pkReset').addEventListener('click', () => {
+                const hex = pk.kind === 'adv' ? ADV_UNSET : defaultColors[colorSettings[pk.key].id];
+                setPickerColor(hex, true, false);
+            });
+            byId('pkCopy').addEventListener('click', () => {
+                const btn = byId('pkCopy');
+                copyCellCommand(pk.kind, pk.key).then(ok => {
+                    if (!ok) return;
+                    btn.textContent = 'Copied';
+                    clearTimeout(btn._t);
+                    btn._t = setTimeout(() => { btn.textContent = 'Copy command'; }, 1600);
+                });
+            });
+            byId('pkClose').addEventListener('click', () => closePicker(true));
+
+            document.addEventListener('mousedown', (e) => {
+                if (pk.cell && !byId('picker').contains(e.target) && !e.target.closest('.cell-pick')) closePicker(false);
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && pk.cell) closePicker(true);
+            });
+            window.addEventListener('resize', positionPicker);
+        }
+
+        // ---- Small popovers: the "more" menu and the chat window settings ----
+
+        function initPopover(btnId, popId, closeOnItemClick) {
+            const btn = byId(btnId), pop = byId(popId);
+            const set = (open) => {
+                pop.classList.toggle('open', open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+            btn.addEventListener('click', () => set(!pop.classList.contains('open')));
+            document.addEventListener('mousedown', (e) => {
+                if (!pop.contains(e.target) && !btn.contains(e.target)) set(false);
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && pop.classList.contains('open')) { set(false); btn.focus(); }
+            });
+            if (closeOnItemClick) pop.addEventListener('click', (e) => { if (e.target.closest('button, a')) set(false); });
+        }
+
+        // ---- Write: command key ----
+
+        function buildKey() {
+            let html = '<span class="key-note">Click to insert</span>';
+            for (const [title, items] of KEY_GROUPS) {
+                html += `<div class="key-head">${title}</div>`;
+                for (const it of items) {
+                    const data = it.cmd ? `data-cmd="${it.cmd}"` : `data-wrap="${escapeHtml(it.wrap)}"`;
+                    html += `<button type="button" data-key="${it.key}" ${data} aria-label="Insert ${escapeHtml(it.label)}"><i></i><span>${escapeHtml(it.label)}</span></button>`;
+                }
+            }
+            const key = byId('commandKey');
+            key.innerHTML = html;
+            // Keep the caret in the pad when a key entry is clicked
+            key.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+            key.addEventListener('click', (e) => {
+                const b = e.target.closest('button');
+                if (!b) return;
+                if (b.dataset.cmd) insertCommand(b.dataset.cmd); else wrapSelection(b.dataset.wrap);
+            });
+        }
+
+        function refreshKey() {
+            document.querySelectorAll('#commandKey button').forEach(b => {
+                const hex = cellColor('base', b.dataset.key);
+                b.style.color = hex;
+                b.querySelector('i').style.background = hex;
+            });
+        }
+
+        // ---- Write: editing helpers (text offsets <-> the editor's DOM) ----
+
+        function measureTo(node, off) {
+            const r = document.createRange();
+            r.setStart(testEditor, 0);
+            try { r.setEnd(node, off); } catch (e) { return 0; }
+            const frag = r.cloneContents();
+            const w = document.createTreeWalker(frag, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+            let n = 0, x;
+            while ((x = w.nextNode())) {
+                if (x.nodeType === Node.TEXT_NODE) n += x.data.length;
+                else if (x.nodeName === 'BR') n += 1;
+            }
+            return n;
+        }
+
+        // The selection inside the pad as { start, end } text offsets, or null
+        function editorOffsets() {
+            const sel = window.getSelection();
+            if (!sel || !sel.rangeCount) return null;
+            const r = sel.getRangeAt(0);
+            if (!testEditor.contains(r.startContainer) || !testEditor.contains(r.endContainer)) return null;
+            return { start: measureTo(r.startContainer, r.startOffset), end: measureTo(r.endContainer, r.endOffset) };
+        }
+
+        function offsetToPoint(offset, chunks) {
+            for (const c of chunks) {
+                if (offset <= c.end) return { node: c.node, offset: Math.max(0, offset - c.start) };
+            }
+            if (chunks.length) {
+                const last = chunks[chunks.length - 1];
+                return { node: last.node, offset: last.node.data.length };
+            }
+            return { node: testEditor, offset: 0 };
+        }
+
+        function selectOffsets(start, end) {
+            const { chunks } = readEditor();
+            const a = offsetToPoint(start, chunks), b = offsetToPoint(end, chunks);
+            const r = document.createRange();
+            r.setStart(a.node, a.offset);
+            r.setEnd(b.node, b.offset);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(r);
+        }
+
+        function rangeFromOffsets(chunks, start, end) {
+            const a = chunks.findIndex(c => c.end > start);
+            if (a < 0) return null;
+            let b = a;
+            while (b < chunks.length && chunks[b].end < end) b++;
+            if (b >= chunks.length) return null;
+            const r = new Range();
+            r.setStart(chunks[a].node, Math.max(0, start - chunks[a].start));
+            r.setEnd(chunks[b].node, Math.max(0, end - chunks[b].start));
+            return r;
+        }
+
+        // Replace a stretch of the pad's text. Goes through the browser's own editing
+        // command so Ctrl+Z still undoes it.
+        function replaceRange(start, end, str) {
+            testEditor.focus();
+            selectOffsets(start, end);
+            let ok = false;
+            try {
+                ok = str === '' ? document.execCommand('delete') : document.execCommand('insertText', false, str);
+            } catch (e) { ok = false; }
+            if (!ok) {
+                const t = getTestText();
+                setTestText(t.slice(0, start) + str + t.slice(end));
+                updateTestEditor();
+            }
+        }
+
+        function padSelection(body) {
+            let pos = editorOffsets() || lastPadSel;
+            if (!pos || pos.start > body.length || pos.end > body.length) pos = { start: body.length, end: body.length };
+            return pos;
+        }
+
+        // Put a command at the start of the caret's line (swapping out one already there)
+        function insertCommand(cmd) {
+            const body = getTestText();
+            const caret = padSelection(body).start;
+            const ls = body.lastIndexOf('\n', caret - 1) + 1;
+            let le = body.indexOf('\n', caret);
+            if (le < 0) le = body.length;
+            const m = body.slice(ls, le).match(/^\/\S*[ \t]?/);
+            const oldLen = m ? m[0].length : 0;
+            replaceRange(ls, ls + oldLen, cmd + ' ');
+            const nc = Math.max(ls + cmd.length + 1, caret + cmd.length + 1 - oldLen);
+            selectOffsets(nc, nc);
+        }
+
+        // Wrap the selection in quotes or asterisks (or drop in an empty pair)
+        function wrapSelection(mark) {
+            const body = getTestText();
+            let pos = padSelection(body);
+            let sel = body.slice(pos.start, pos.end);
+            if (sel.includes('\n')) { pos = { start: pos.start, end: pos.start }; sel = ''; }
+            replaceRange(pos.start, pos.end, mark + sel + mark);
+            const c = sel ? pos.start + sel.length + mark.length * 2 : pos.start + mark.length;
+            selectOffsets(c, c);
+        }
+
+        // ---- Write: character counts, line limit, unknown commands ----
+
+        function getLineLimit() {
+            const el = byId('lineLimit');
+            const n = el ? parseInt(el.value, 10) : NaN;
+            return Number.isFinite(n) && n > 0 ? n : 0;
+        }
+
+        function editDistance(a, b) {
+            const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+            for (let j = 1; j <= b.length; j++) d[0][j] = j;
+            for (let i = 1; i <= a.length; i++) {
+                for (let j = 1; j <= b.length; j++) {
+                    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                }
+            }
+            return d[a.length][b.length];
+        }
+
+        // The closest real command to a mistyped one, if it is close enough to be a typo
+        function suggestCommand(token) {
+            const t = token.toLowerCase();
+            if (t.length < 3) return null;
+            const allowed = t.length <= 6 ? 1 : 2;
+            let best = null, bestD = allowed + 1;
+            for (const [, items] of KEY_GROUPS) {
+                for (const it of items) {
+                    if (!it.cmd) continue;
+                    const d = editDistance(t, it.cmd);
+                    if (d < bestD) { best = it.cmd; bestD = d; }
+                }
+            }
+            return best;
+        }
+
+        // One pass over the pad's lines: how long each is, which run past the limit,
+        // and which start with a slash command this tool doesn't know.
+        function analyseLines(lines, commandMap) {
+            const out = { counts: [], unknown: [], over: [], total: 0, filled: 0, overLines: 0 };
+            if (!uiReady) return out;
+            const known = new Set(commandMap.map(e => e.cmd.trim()));
+            const limit = getLineLimit();
+            const typing = document.activeElement === testEditor ? editorOffsets() : null;
+            let offset = 0;
+            lines.forEach((line, i) => {
+                if (line !== '') {
+                    out.filled++;
+                    out.total += line.length;
+                    const isOver = limit > 0 && line.length > limit;
+                    out.counts.push({ line: i, start: offset, len: line.length, over: isOver });
+                    if (isOver) { out.overLines++; out.over.push({ start: offset + limit, end: offset + line.length }); }
+                    const m = line.match(/^\/\S*/);
+                    if (m && !known.has(m[0].toLowerCase())) {
+                        const end = offset + m[0].length;
+                        // Don't nag about a command that is still being typed
+                        const stillTyping = typing && typing.start === typing.end && typing.start === end;
+                        if (!stillTyping) out.unknown.push({ line: i, start: offset, end: end, token: m[0], suggest: suggestCommand(m[0]) });
+                    }
+                }
+                offset += line.length + 1;
+            });
+            return out;
+        }
+
+        function fixCommand(u) {
+            if (getTestText().slice(u.start, u.end) !== u.token) return;
+            replaceRange(u.start, u.end, u.suggest);
+        }
+
+        function updateWriteMeta(notes, chunks, stored) {
+            if (!uiReady) return;
+
+            const status = byId('saveStatus');
+            status.classList.toggle('off', !stored);
+            byId('saveStatusText').textContent = stored ? 'Saved on this device' : "Can't save in this browser window";
+
+            const stats = byId('padStats');
+            stats.textContent = notes.filled
+                ? `${notes.filled} ${notes.filled === 1 ? 'line' : 'lines'} · ${notes.total} characters`
+                : 'Each line starts with its command. Colors follow your Setup.';
+            if (notes.overLines) {
+                const s = document.createElement('span');
+                s.className = 'over';
+                s.textContent = ` · ${notes.overLines} over the limit`;
+                stats.appendChild(s);
+            }
+
+            // Per-line character counts, lined up with the first row of each line
+            const gutter = byId('lineGutter');
+            if (!testModeActive || notes.counts.length > 400) {
+                gutter.textContent = '';
+            } else {
+                const base = gutter.getBoundingClientRect().top;
+                let html = '';
+                for (const c of notes.counts) {
+                    const r = rangeFromOffsets(chunks, c.start, c.start + 1);
+                    const rect = r ? r.getClientRects()[0] : null;
+                    if (!rect) continue;
+                    html += `<span${c.over ? ' class="over"' : ''} style="top:${Math.round(rect.top - base + (rect.height - 12) / 2)}px">${c.len}</span>`;
+                }
+                gutter.innerHTML = html;
+            }
+
+            // Unknown commands
+            const sig = notes.unknown.map(u => `${u.line}:${u.start}:${u.token}`).join('|');
+            if (sig !== lastIssueSig) {
+                lastIssueSig = sig;
+                const box = byId('issues');
+                box.textContent = '';
+                notes.unknown.slice(0, 3).forEach(u => {
+                    const row = document.createElement('div');
+                    row.className = 'issue';
+                    const msg = document.createElement('span');
+                    msg.textContent = `Line ${u.line + 1}: ${u.token.slice(0, 24)} is not a command this tool colors.`;
+                    row.appendChild(msg);
+                    if (u.suggest) {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.textContent = `Use ${u.suggest}`;
+                        b.addEventListener('mousedown', (e) => e.preventDefault());
+                        b.addEventListener('click', () => fixCommand(u));
+                        row.appendChild(b);
+                    }
+                    box.appendChild(row);
+                });
+                if (notes.unknown.length > 3) {
+                    const more = document.createElement('div');
+                    more.className = 'issue';
+                    more.textContent = `and ${notes.unknown.length - 3} more`;
+                    box.appendChild(more);
+                }
+                box.classList.toggle('show', notes.unknown.length > 0);
+            }
+        }
+
+        // ---- Start up ----
+
+        (function initV3() {
+            buildCells();
+            buildKey();
+            byId('versionNote').textContent = 'v' + changelog[0].version;
+            uiReady = true;
+
+            initPicker();
+            initPopover('moreBtn', 'moreMenu', true);
+            initPopover('chatSettingsBtn', 'chatSettings', false);
+
+            // Line limit: remembered on this device
+            const limitEl = byId('lineLimit');
+            const savedLimit = parseInt(safeStorage('get', 'zb_write_limit'), 10);
+            if (Number.isFinite(savedLimit) && savedLimit > 0) limitEl.value = savedLimit;
+            limitEl.addEventListener('input', () => {
+                const n = getLineLimit();
+                if (n) safeStorage('set', 'zb_write_limit', String(n)); else safeStorage('remove', 'zb_write_limit');
+                updateTestEditor();
+            });
+
+            // Remember the caret so key entries work even after focus has moved, and
+            // re-check for unknown commands once the caret leaves one.
+            const recheck = debounce(() => { if (testModeActive) updateTestEditor(); }, 200);
+            document.addEventListener('selectionchange', () => {
+                const pos = editorOffsets();
+                if (pos) { lastPadSel = pos; recheck(); }
+            });
+            window.addEventListener('resize', debounce(() => { if (testModeActive) updateTestEditor(); }, 100));
+
+            refreshCells();
+            updateCommandOutput();
+            if (testModeActive) updateTestEditor();
         })();
     </script>
 </body>

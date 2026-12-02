@@ -1621,6 +1621,15 @@
         // Changelog data - add new entries at the top
         const changelog = [
             {
+                version: '3.0.1',
+                date: '2026-12-02',
+                changes: [
+                    'Write: curly quotes (the kind Apple devices and some apps put in for you) now turn into straight ones as you type or paste, so dialogue colors correctly and works in game. Copy text always gives straight quotes too',
+                    'Write: emotes in the command key now run nearest range to farthest (/mewhisper, /melow, /me, /melong), the same order as speech',
+                    'Write: dialogue, italics and bold moved to the top of the command key'
+                ]
+            },
+            {
                 version: '3.0.0',
                 date: '2026-12-01',
                 changes: [
@@ -2567,6 +2576,50 @@
             testEditor.textContent = text.endsWith('\n') ? text + '\n' : text;
         }
 
+        // ---- Straight quotes ----
+        // The game only reads straight quotes as dialogue, but Apple devices and
+        // many writing apps turn " and ' into curly ones. The pad swaps them back
+        // as they arrive (typed, pasted, or already sitting in saved text). Every
+        // swap is one character for one character, so text offsets never move.
+        const CURLY_DOUBLE = /[\u201C-\u201F]/g;   // \u201C \u201D \u201E \u201F
+        const CURLY_SINGLE = /[\u2018-\u201B]/g;   // \u2018 \u2019 \u201A \u201B
+        const CURLY_ANY = /[\u2018-\u201F]/g;
+
+        function straightenQuotes(text) {
+            return text.replace(CURLY_DOUBLE, '"').replace(CURLY_SINGLE, "'");
+        }
+
+        // Straighten any curly quotes in the pad itself, keeping the caret where
+        // it was. Returns how many were changed.
+        function straightenEditorQuotes() {
+            const hits = [];
+            const walker = document.createTreeWalker(testEditor, NodeFilter.SHOW_TEXT);
+            let node;
+            while ((node = walker.nextNode())) {
+                const found = node.data.match(CURLY_ANY);
+                if (found) hits.push({ node, count: found.length });
+            }
+            if (!hits.length) return 0;
+            const caret = editorOffsets(); // rewriting a text node drops the caret to its start
+            let changed = 0;
+            for (const hit of hits) {
+                hit.node.data = straightenQuotes(hit.node.data);
+                changed += hit.count;
+            }
+            if (caret) selectOffsets(caret.start, caret.end);
+            return changed;
+        }
+
+        // Called after every edit. Says so when a paste was changed, since that
+        // is the one case where the text ends up different from what was put in.
+        function tidyPadQuotes(inputType) {
+            const changed = straightenEditorQuotes();
+            if (changed && (inputType === 'insertFromPaste' || inputType === 'insertFromDrop')) {
+                showToast(changed === 1 ? 'Changed 1 curly quote to a straight one' : `Changed ${changed} curly quotes to straight ones`);
+            }
+            return changed;
+        }
+
         // ---- Parsing: text -> colored segments { start, end, color, dim } ----
 
         // Inline formatting: **bold**, *italic*, "dialogue" (bold/italic allowed
@@ -2714,7 +2767,14 @@
             }
         }
 
-        testEditor.addEventListener('input', updateTestEditor);
+        testEditor.addEventListener('input', (e) => {
+            // Text still being composed (IME) must be left alone until it is committed
+            if (!e.isComposing) tidyPadQuotes(e.inputType);
+            updateTestEditor();
+        });
+        testEditor.addEventListener('compositionend', () => {
+            setTimeout(() => { if (tidyPadQuotes()) updateTestEditor(); }, 0);
+        });
 
         // Switch between Setup and Write. (Write is what v2 called Test Mode; the
         // function name and the storage key are unchanged, so the last-used mode
@@ -2773,9 +2833,10 @@
             testEditor.style.color = document.getElementById('sayColor').value;
         }
 
-        // Copy raw text from the editor
+        // Copy the editor's text. The pad already straightens curly quotes as
+        // they arrive; doing it again here means the game can never be handed one.
         function copyTestText() {
-            return copyText(getTestText(), 'Copied RP text!');
+            return copyText(straightenQuotes(getTestText()), 'Copied RP text!');
         }
 
         // Clear the editor (with an Undo, since this wipes everything typed)
@@ -2824,7 +2885,7 @@
         (function initTestMode() {
             const savedContent = safeStorage('get', 'zb_test_mode_content');
             if (savedContent) {
-                setTestText(savedContent);
+                setTestText(straightenQuotes(savedContent)); // text saved before v3.0.1 may hold curly quotes
             } else if (savedContent === null) {
                 // Never used the notepad before: start with sample lines instead
                 // of an empty box, so people see the colors working right away.
@@ -2901,10 +2962,16 @@
 
         // The command key on the Write screen. Aliases (/mew, /wme, /w) work in the
         // pad but are not listed, as before.
+        // Emotes and Speech both run nearest range to farthest.
         var KEY_GROUPS = [
+            ['Inside a line', [
+                { label: '"dialogue"', key: 'dialogue', wrap: '"' },
+                { label: '*italics*', key: 'italic', wrap: '*' },
+                { label: '**bold**', key: 'bold', wrap: '**' }
+            ]],
             ['Emotes', [
-                { label: '/me', key: 'menormal', cmd: '/me' }, { label: '/melow', key: 'melow', cmd: '/melow' },
-                { label: '/melong', key: 'melong', cmd: '/melong' }, { label: '/mewhisper', key: 'mewhisper', cmd: '/mewhisper' },
+                { label: '/mewhisper', key: 'mewhisper', cmd: '/mewhisper' }, { label: '/melow', key: 'melow', cmd: '/melow' },
+                { label: '/me', key: 'menormal', cmd: '/me' }, { label: '/melong', key: 'melong', cmd: '/melong' },
                 { label: '/do', key: 'do', cmd: '/do' }
             ]],
             ['Speech', [
@@ -2916,11 +2983,6 @@
                 { label: '/ooc', key: 'ooc', cmd: '/ooc' }, { label: '/pm', key: 'pm', cmd: '/pm' },
                 { label: '/faction', key: 'faction', cmd: '/faction' }, { label: '/safehouse', key: 'safehouse', cmd: '/safehouse' },
                 { label: '/general', key: 'general', cmd: '/general' }, { label: '/admin', key: 'admin', cmd: '/admin' }
-            ]],
-            ['Inside a line', [
-                { label: '"dialogue"', key: 'dialogue', wrap: '"' },
-                { label: '*italics*', key: 'italic', wrap: '*' },
-                { label: '**bold**', key: 'bold', wrap: '**' }
             ]]
         ];
 

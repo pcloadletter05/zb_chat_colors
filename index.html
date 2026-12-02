@@ -672,8 +672,9 @@
         /* ===== Strip layout =====
            Write on wide, short windows, such as a 2560x720 touch panel under a
            browser bar. body.strip is set by JS (matchMedia, or ?strip in the
-           address). Commands on the left, the pad across the middle, actions in
-           a rail on the right, all inside one screen with no page scroll. */
+           address). Actions in a rail on the left, the pad across the middle,
+           the command key as one scrolling column on the right (where it sits
+           in the normal layout), all inside one screen with no page scroll. */
         body.strip[data-mode="write"] { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
         body.strip[data-mode="write"] .topbar { padding: 4px 14px; }
         body.strip[data-mode="write"] #viewWrite {
@@ -682,12 +683,12 @@
             min-height: 0;
             max-width: none;
             padding: 10px 14px 12px;
-            grid-template-columns: auto minmax(0, 1fr) 232px;
+            grid-template-columns: 232px minmax(0, 1fr) 196px;
             grid-template-rows: auto minmax(0, 1fr) auto;
             grid-template-areas:
-                "key pad    head"
-                "key pad    foot"
-                "key issues foot";
+                "head pad    key"
+                "foot pad    key"
+                "foot issues key";
             gap: 10px 12px;
         }
         body.strip .pad-card, body.strip .pad { display: contents; }
@@ -696,30 +697,15 @@
         body.strip .write-status { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; }
         body.strip .key {
             grid-area: key;
+            min-height: 0;
             max-width: none;
-            display: grid;
-            grid-template-columns: repeat(4, max-content);
-            align-content: start;
-            gap: 6px 14px;
-            padding: 10px 12px 12px;
+            padding: 8px 8px 10px;
             border: 0;
             border-radius: 10px;
             background: var(--panel);
             overflow-y: auto;
         }
-        body.strip .key-note { grid-column: 1 / -1; padding: 0 2px 2px; }
-        body.strip .key-group { display: flex; flex-direction: column; gap: 4px; }
-        body.strip .key-head { padding: 0 2px 2px; }
-        body.strip .key button {
-            height: 38px;
-            gap: 10px;
-            padding: 0 12px;
-            border-radius: 7px;
-            background: rgba(255, 255, 255, 0.035);
-            font-size: 15px;
-        }
-        body.strip .key button:hover { background: rgba(255, 255, 255, 0.08); }
-        body.strip .key button i { width: 12px; height: 12px; }
+        body.strip .key button { flex: none; height: 32px; font-size: 13.5px; }
         body.strip .pad-scroll { grid-area: pad; min-height: 0; max-height: none; border-radius: 10px; background: var(--panel); }
         body.strip .test-mode-editor { min-height: 100%; }
         body.strip .issues { grid-area: issues; border-top: 0; border-radius: 10px; }
@@ -1731,7 +1717,7 @@
                 version: '3.1.0',
                 date: '2026-12-02',
                 changes: [
-                    'Write: on wide, short screens (like a 2560\u00d7720 side panel) the pad switches to a strip layout, with every command on the left, the pad across the middle and Copy text on the right, all on one screen. Add ?strip to the address to force it on, or ?strip=0 to turn it off',
+                    'Write: on wide, short screens (like a 2560\u00d7720 side panel) the pad switches to a strip layout, with Copy text on the left, the pad across the middle and the commands in a scrolling column on the right, all on one screen. Add ?strip to the address to force it on, or ?strip=0 to turn it off',
                     'Write: A\u2212 and A+ change the size of the pad text only. The size is remembered on this device, and the strip layout keeps its own',
                     'You can now install the tool as an app with its own window and no browser bar: in Chrome or Edge, use the install icon in the address bar, or Install as app in the \u22ef menu. Once installed it opens offline too'
                 ]

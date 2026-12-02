@@ -896,7 +896,7 @@
                 <div class="issues" id="issues" role="status" aria-live="polite"></div>
                 <div class="pad-foot">
                     <span class="pad-stats" id="padStats"></span>
-                    <label class="limit" title="If your server caps chat length, enter it here and longer lines are marked">Line limit
+                    <label class="limit" title="Lines longer than this are marked. 1024 is the highest chat limit Project Zomboid allows; lower it if your server uses a shorter one, or clear it for none">Line limit
                         <input type="number" id="lineLimit" min="1" max="9999" inputmode="numeric" placeholder="none">
                     </label>
                     <button type="button" class="action-btn test-clear-btn" onclick="clearTestEditor()">Clear</button>
@@ -1626,7 +1626,8 @@
                 changes: [
                     'Write: curly quotes (the kind Apple devices and some apps put in for you) now turn into straight ones as you type or paste, so dialogue colors correctly and works in game. Copy text always gives straight quotes too',
                     'Write: emotes in the command key now run nearest range to farthest (/mewhisper, /melow, /me, /melong), the same order as speech',
-                    'Write: dialogue, italics and bold moved to the top of the command key'
+                    'Write: dialogue, italics and bold moved to the top of the command key',
+                    'Write: the line limit now starts at 1024, the highest chat limit Project Zomboid allows. Lower it if your server uses a shorter one, or clear the box for none'
                 ]
             },
             {
@@ -3459,6 +3460,8 @@
 
         // ---- Write: character counts, line limit, unknown commands ----
 
+        var DEFAULT_LINE_LIMIT = 1024;
+
         function getLineLimit() {
             const el = byId('lineLimit');
             const n = el ? parseInt(el.value, 10) : NaN;
@@ -3604,13 +3607,15 @@
             initPopover('moreBtn', 'moreMenu', true);
             initPopover('chatSettingsBtn', 'chatSettings', false);
 
-            // Line limit: remembered on this device
+            // Line limit: remembered on this device. Until someone picks their own
+            // it is 1024, the highest chat limit Project Zomboid allows. Clearing
+            // the box is remembered too (stored as 0), so "none" stays none.
             const limitEl = byId('lineLimit');
             const savedLimit = parseInt(safeStorage('get', 'zb_write_limit'), 10);
-            if (Number.isFinite(savedLimit) && savedLimit > 0) limitEl.value = savedLimit;
+            if (!Number.isFinite(savedLimit)) limitEl.value = DEFAULT_LINE_LIMIT;
+            else if (savedLimit > 0) limitEl.value = savedLimit;
             limitEl.addEventListener('input', () => {
-                const n = getLineLimit();
-                if (n) safeStorage('set', 'zb_write_limit', String(n)); else safeStorage('remove', 'zb_write_limit');
+                safeStorage('set', 'zb_write_limit', String(getLineLimit()));
                 updateTestEditor();
             });
 
